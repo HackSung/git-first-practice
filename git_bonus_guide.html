@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보충 실습 · Git 도구 다섯 가지</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --secondary: #7c3aed;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --commit1: #2563eb;
+    --commit2: #d97706;
+    --commit3: #16a34a;
+    --commit4: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Apple SD Gothic Neo', '맑은 고딕', sans-serif;
+    background: #f1f5f9;
+    color: var(--gray-900);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── TOP HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #6d28d9 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+    text-align: center;
+  }
+  .site-header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .site-header h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; }
+  .site-header p { font-size: 1.05rem; opacity: 0.85; max-width: 640px; margin: 0 auto; word-break: keep-all; text-wrap: balance; }
+
+  /* ── TOC ── */
+  .toc {
+    background: #fff;
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin: 32px auto;
+    max-width: 900px;
+  }
+  .toc h2 { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 5px 0; }
+  .toc a { color: var(--gray-700); text-decoration: none; }
+  .toc a:hover { color: var(--primary); text-decoration: underline; }
+  .toc .undo-map { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .undo-map li { margin: 0; }
+  .undo-map a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 12px 16px; border-radius: 8px; background: var(--gray-100); }
+  .undo-map strong, .undo-map small { display: block; }
+  .undo-map code { color: var(--primary); background: white; }
+  .undo-map a:focus-visible { outline: 2px solid var(--primary); }
+  @media (max-width: 640px) {
+    .undo-map a { grid-template-columns: auto minmax(0, 1fr); }
+    .undo-map code { grid-column: 2; justify-self: start; }
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── STEP SECTION ── */
+  .step-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--gray-100);
+    background: var(--gray-50);
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); }
+  .step-subtitle { font-size: 0.85rem; color: var(--gray-500); margin-top: 2px; }
+  .step-body { padding: 24px 28px; }
+
+  /* ── COMMIT STEPS (colored) ── */
+  .commit-section { border-radius: 14px; overflow: hidden; margin-bottom: 32px; }
+  .commit-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 28px; color: #fff;
+  }
+  .commit-num {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .c1-header { background: var(--commit1); }
+  .c2-header { background: var(--commit2); }
+  .c3-header { background: var(--commit3); }
+  .c4-header { background: var(--commit4); }
+
+  .commit-body {
+    background: #fff;
+    border: 2px solid;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 24px 28px;
+  }
+  .c1-body { border-color: var(--commit1); box-shadow: 0 2px 10px rgba(37,99,235,0.08); }
+  .c2-body { border-color: var(--commit2); box-shadow: 0 2px 10px rgba(217,119,6,0.08); }
+  .c3-body { border-color: var(--commit3); box-shadow: 0 2px 10px rgba(22,163,74,0.08); }
+  .c4-body { border-color: var(--commit4); box-shadow: 0 2px 10px rgba(220,38,38,0.08); }
+
+  /* ── OS TAB ── */
+  .os-tabs { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--gray-200); margin-bottom: 16px; }
+  .os-tab {
+    flex: 1; padding: 10px 0; text-align: center; cursor: pointer;
+    font-weight: 600; font-size: 0.9rem; border: none; background: var(--gray-100); color: var(--gray-500);
+    transition: all 0.2s;
+  }
+  .os-tab.active { background: var(--primary); color: #fff; }
+  .os-content { display: none; }
+  .os-content.active { display: block; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    position: relative;
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    color: #e2e8f0;
+    font-family: 'Consolas', 'D2Coding', 'Courier New', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-block .cmd { color: #93c5fd; font-weight: 700; }
+  .code-block .comment { color: #6b7280; font-style: italic; }
+  .code-block .out { color: #86efac; }
+  .code-block .path { color: #fde68a; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #94a3b8; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 5px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .copy-btn.copied { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .file-preview-header .copy-btn { position: static; margin-left: auto; background: #334155; color: #fff; }
+  .file-preview-header .copy-btn.copied { background: #166534; }
+
+  /* ── FILE CONTENT PREVIEW ── */
+  .file-preview {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .file-preview-header {
+    background: var(--gray-200);
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-preview pre {
+    padding: 14px 16px;
+    font-family: 'Consolas', 'D2Coding', monospace;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+  .added { background: #bbf7d0; color: #15803d; }
+  .file-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex; gap: 12px; border-radius: 8px; padding: 14px 16px; margin: 12px 0;
+  }
+  .callout-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-body > strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+  .callout-body p, .callout-body ul { font-size: 0.88rem; }
+  .callout-body ul { padding-left: 18px; }
+  .callout-body li { margin: 3px 0; }
+  .info { background: var(--primary-light); border-left: 3px solid var(--primary); }
+  .info .callout-icon { color: var(--primary); }
+  .info strong { color: var(--primary); }
+  .warn { background: var(--warning-light); border-left: 3px solid var(--warning); }
+  .warn .callout-icon { color: var(--warning); }
+  .warn strong { color: var(--warning); }
+  .success-box { background: var(--success-light); border-left: 3px solid var(--success); }
+  .success-box .callout-icon { color: var(--success); }
+  .success-box strong { color: var(--success); }
+  .danger-box { background: var(--danger-light); border-left: 3px solid var(--danger); }
+  .danger-box .callout-icon { color: var(--danger); }
+  .danger-box strong { color: var(--danger); }
+
+  /* ── STEP BULLETS ── */
+  .steps-list { list-style: none; padding: 0; }
+  .steps-list li {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .steps-list li:last-child { border-bottom: none; }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── SNAPSHOT TABLE ── */
+  .snapshot-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+    gap: 6px;
+    font-size: 0.78rem;
+    margin: 16px 0;
+  }
+  .sg-header {
+    text-align: center; font-weight: 700; padding: 8px 4px; border-radius: 6px; color: #fff;
+  }
+  .sg-h0 { background: var(--gray-500); }
+  .sg-h1 { background: var(--commit1); }
+  .sg-h2 { background: var(--commit2); }
+  .sg-h3 { background: var(--commit3); }
+  .sg-h4 { background: var(--commit4); }
+  .sg-cell {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 8px 8px; text-align: center;
+    font-family: monospace; font-size: 0.75rem; color: var(--gray-700);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-label { background: var(--gray-100); font-weight: 700; color: var(--gray-700); font-family: sans-serif; }
+  .sg-new { background: #fef9c3; border-color: #fde68a; color: #92400e; }
+  .sg-link { background: var(--gray-100); color: var(--gray-500); font-style: italic; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    background: var(--gray-50); border-radius: 10px; padding: 16px 20px; margin: 12px 0;
+  }
+  .flow-box {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600; color: var(--gray-700);
+    text-align: center;
+  }
+  .flow-box.highlight { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .flow-arrow { color: var(--gray-400); font-size: 1.1rem; font-weight: 300; }
+  .route-map { overflow-x: auto; margin: 16px 0; }
+  .route-map svg { display: block; width: 100%; min-width: 470px; height: auto; }
+  .route-map text { text-anchor: middle; fill: #1e293b; font-size: 16px; }
+  .route-map .place { fill: white; font-weight: 700; }
+  .route-map figcaption { margin-top: 10px; }
+  .history { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--gray-200); border-radius: 8px; }
+  .history figcaption { font-weight: 700; }
+  .history ol { list-style: none; padding: 0; margin: 8px 0 0; }
+  .history li { position: relative; margin: 0; padding: 6px 0 6px 36px; }
+  .history li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 19px; height: 100%; border-left: 2px solid #64748b; }
+  .history li::after { content: ''; position: absolute; box-sizing: border-box; left: 2px; top: 8px; width: 22px; height: 22px; border: 2px solid #475569; border-radius: 50%; background: white; }
+  .history li:first-child::after { background: #fde68a; border-color: #92400e; }
+  .history b { display: inline-block; font-size: .8rem; color: #14532d; background: #dcfce7; padding: 0 6px; border-radius: 4px; }
+  .command-row { display: inline-grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; vertical-align: top; }
+  .line-copy { position: static; white-space: nowrap; }
+  .snapshot-grid { overflow-x: auto; }
+
+  /* ── CHECK LIST ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--gray-100); font-size: 0.9rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border: 2px solid var(--gray-300); border-radius: 4px;
+    flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .check-box:hover { border-color: var(--primary); }
+  .check-box.checked { background: var(--success); border-color: var(--success); }
+  .check-box.checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+  .checklist label { cursor: pointer; }
+
+  /* ── INLINE CODE ── */
+  code {
+    background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 1px 6px; font-family: 'Consolas', 'D2Coding', monospace; font-size: 0.85em;
+    color: #be185d;
+  }
+
+  /* ── SECTION DIVIDER ── */
+  .section-title {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.5rem; font-weight: 800; color: var(--gray-900);
+    margin: 44px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .section-title .icon { font-size: 1.6rem; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap { background: var(--gray-100); border-radius: 20px; height: 8px; margin: 8px 0 20px; }
+  .progress-bar { height: 8px; border-radius: 20px; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+  h3 { font-size: 1rem; font-weight: 700; color: var(--gray-800); margin: 18px 0 8px; }
+  h4 { font-size: 0.92rem; font-weight: 700; color: var(--gray-700); margin: 14px 0 6px; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  strong { font-weight: 700; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 32px; color: var(--gray-500); font-size: 0.85rem;
+    border-top: 1px solid var(--gray-200); background: #fff; margin-top: 40px;
+  }
+  .lesson-nav { margin: 32px 0 16px; padding: 16px; background: #e8eef8; border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,165px),1fr)); gap: 10px; }
+  .lesson-nav a { display: flex; gap: 12px; align-items: center; padding: 14px; min-height: 70px; color: #172f57; background: #fff; border: 1px solid #96a9c5; border-radius: 10px; text-decoration: none; line-height: 1.4; }
+  .lesson-nav a.primary { color: white; background: #2347a0; border-color: #2347a0; }
+  .lesson-nav a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .lesson-nav a:focus-visible { outline: 3px solid #925000; outline-offset: 3px; }
+  .lesson-nav svg { width: 34px; height: 34px; padding: 7px; flex: none; background: #e7eefb; color: #2347a0; border-radius: 9px; }
+  .lesson-nav .primary svg { color: #fff; background: #385cb3; }
+  .lesson-nav small, .lesson-nav strong { display: block; }
+  .lesson-nav small { font-size: .79rem; }
+  .lesson-nav strong { font-size: 1rem; }
+  @media (max-width: 580px) { .lesson-nav { grid-template-columns: 1fr; } }
+  .code-block .st-green { color: #4ade80; font-weight: 700; }
+  .code-block .st-red { color: #f87171; font-weight: 700; }
+</style>
+</head><body>
+<header class="site-header"><div class="badge">🎓 보충 실습 · Git 도구 다섯 가지</div><h1>상품 운영 중 만나는 다섯 가지 상황</h1><p>버전에 이름 붙이기부터 변경을 패치로 전달하기까지</p></header>
+<main class="container"><nav class="toc" aria-label="상황별 도구 지도">
+    <h2>🧰 상황별 도구 지도</h2>
+    <p>내 상황을 고르면 해당 단계의 설명으로 이동합니다.<br>
+    <a href="#setup">공통 준비</a>를 한 번만 하고 원하는 항목부터 진행하세요. 각 항목을 끝내면 다음 항목이나 <a href="#finish">마무리</a>로 이동합니다.</p>
+    <ol class="undo-map">
+      <li><a href="#tag"><span class="step-dot">1</span><span><strong>tag · 배포한 버전을 다시 찾고 싶다</strong><small>배포한 시점의 커밋에 움직이지 않는 이름표를 붙입니다.</small></span><code>git tag</code></a></li>
+      <li><a href="#stash"><span class="step-dot">2</span><span><strong>stash · 작업 중인 문구를 잠시 치워 두고 싶다</strong><small>미완성 교환 안내를 커밋하지 않고 보관했다가 다시 꺼냅니다.</small></span><code>git stash</code></a></li>
+      <li><a href="#pick"><span class="step-dot">3</span><span><strong>cherry-pick · 다른 브랜치의 커밋 하나만 가져오고 싶다</strong><small>팀 브랜치의 초안은 두고 문의처 커밋만 가져옵니다.</small></span><code>git cherry-pick</code></a></li>
+      <li><a href="#rm"><span class="step-dot">4</span><span><strong>rm · 폐기한 행사 파일의 삭제를 기록하고 싶다</strong><small>파일을 지우고, 그 삭제를 커밋으로 남깁니다.</small></span><code>git rm</code></a></li>
+      <li><a href="#patch"><span class="step-dot">5</span><span><strong>patch · 커밋하지 않은 변경을 파일로 전달하고 싶다</strong><small>바뀐 줄을 패치 파일로 만들어 다른 작업 파일에 적용합니다.</small></span><code>git diff · git apply</code></a></li>
+    </ol>
+  </nav>
+<aside class="callout info"><div class="callout-body"><strong>실습 시작 → 완료 상태</strong><p>시작: 실습 1 이후의 shop-data · 미커밋 변경 없음<br>완료: 선택 항목을 마치고 main으로 복귀 · 연습 결과는 로컬에 남음</p>
+<details><summary>실습을 중간부터 다시 시작한다면?</summary><p>브랜치가 이미 있다는 메시지는 삭제하라는 뜻이 아닙니다.<br>shop-data 안에서 아래 두 명령으로 현재 브랜치·변경 파일·기존 브랜치를 먼저 확인하세요.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git branch --list</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>예상한 브랜치가 있고 작업 폴더가 깨끗하면 <code>git log -3 --oneline</code>로 마지막 완료 단계와 비교하세요.<br>이 실습을 마쳤다면 현재 브랜치는 main이고, <code>git log -1 --oneline bonus/tools</code>는 마지막으로 마친 항목의 커밋을 보여 줍니다.<br>bonus/tools가 이미 있다면 준비 단계를 반복하지 말고 완료한 항목의 파일과 기록을 확인하세요.</p></details></div></aside>
+
+<section id="setup"><h2 class="section-title">준비 — shop-data에서 연습 공간 만들기</h2><div class="step-section"><div class="step-body">
+<p>실습 1을 마친 <code>shop-data</code>에서 Git Bash 또는 macOS 터미널을 엽니다.<br>모든 작업은 로컬에서만 진행하며 Push하지 않습니다.</p>
+<div class="code-block"><pre><span class="comment"># 첫 줄 외에 파일 목록이 나오면 기존 작업을 먼저 마치세요.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## main...origin/main</span>
+<span class="comment"># main은 그대로 두고 보충 실습용 브랜치를 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/tools main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;bonus/tools&#x27;</span>
+<span class="comment"># 실습 파일이 다른 파일과 섞이지 않도록 전용 폴더와 기준 문구를 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">mkdir bonus-tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">echo &#x27;상품 안내 초안&#x27; &gt; bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 기준 문구를 추적 파일로 만들어 stash와 patch에서 사용합니다.</span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;보충 실습 기준 문구&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools a111111] 보충 실습 기준 문구</span>
+<span class="out">… (출력 일부)</span></pre></div>
+<p>브랜치나 폴더가 이미 있다는 오류가 나면 덮어쓰지 말고 멈추세요.<br>초록색 출력은 예시이며, 커밋 ID는 PC마다 다릅니다.</p></div></div></section>
+<section id="tag">
+<h2 class="section-title"><span class="icon">🏷️</span> STEP 1 — tag · 배포 시점 표시하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:20%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">1</div><div class="step-title">커밋에 고정된 이름 붙이기</div></div><div class="step-body">
+<p>브랜치는 커밋할 때마다 이동하지만 태그는 지정한 커밋에 남습니다.<br>현재 상품 안내를 배포했다고 가정하고 설명이 있는 태그를 만듭니다.</p>
+<div class="code-block"><pre><span class="comment"># 현재 커밋에 로컬 배포 태그를 붙입니다.</span>
+<span class="command-row"><span><span class="cmd">git tag -a bonus-v1.0 -m &quot;상품 안내 배포 기준&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 태그가 가리키는 커밋의 ID와 현재 커밋(HEAD)의 ID를 차례로 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git rev-parse --short &#x27;bonus-v1.0^{commit}&#x27;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">a111111</span>
+<span class="command-row"><span><span class="cmd">git rev-parse --short HEAD</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">a111111</span></pre></div>
+<p><strong>확인:</strong> 생성 직후에는 같은 ID가 두 줄에 나와야 합니다.<br>태그를 붙이는 일은 상품 파일을 수정하거나 새 커밋을 만드는 일이 아닙니다.</p>
+<p><strong>먼저 예측해 보세요:</strong> 새 커밋을 만들면 배포 태그도 브랜치와 함께 움직일까요?</p>
+<figure class="history"><figcaption>다음 커밋을 하나 더 만들었다면?</figcaption><ol>
+  <li><b>HEAD → bonus/tools</b> 배포 이후의 다음 작업</li>
+  <li><b>태그: bonus-v1.0</b> 배포할 때 선택한 커밋</li>
+</ol></figure>
+<p>배포 당시 버전을 묻는 동료에게는 계속 움직이는 브랜치 이름보다 태그 이름을 알려 주는 편이 정확합니다.<br>다른 실습에서 커밋한 뒤 위 조회 명령을 다시 실행하면 두 번째 ID만 달라집니다.</p></div></div></section>
+<section id="stash">
+<h2 class="section-title"><span class="icon">📦</span> STEP 2 — stash · 미완성 문구 보관하고 복원하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:40%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">2</div><div class="step-title">작업 파일이 사라졌다 돌아오는지 확인</div></div><div class="step-body">
+<p>교환 안내를 쓰던 중 급한 요청이 들어왔습니다.<br>지금 커밋하면 미완성 문장이 기록되고, <code>restore</code>로 버리면 나중에 이어 쓸 수 없습니다.</p>
+<figure><figcaption><strong>교환 안내 문장은 지금 어디에 있을까요?</strong></figcaption>
+<div class="flow"><span class="flow-box">수정 직후<br>작업 파일에 있음</span><span class="flow-arrow">→</span><span class="flow-box highlight">stash push 후<br>stash에 보관</span><span class="flow-arrow">→</span><span class="flow-box">stash pop 성공 후<br>다시 작업 파일에 있음</span></div></figure>
+<p>여기서 <code>push</code>는 GitHub에 올린다는 뜻이 아닙니다.<br>내 PC에 잠시 보관하며, 현재 브랜치의 커밋 위치는 그대로입니다.</p>
+<div class="code-block"><pre><span class="comment"># 추적 중인 파일에 아직 커밋하고 싶지 않은 문장을 씁니다.</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;교환 문의는 고객센터로 연락하세요.&#x27; &gt;&gt; bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 지정한 파일의 변경만 보관합니다.</span>
+<span class="command-row"><span><span class="cmd">git stash push -m &quot;보충 실습: 교환 안내&quot; -- bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Saved working directory and index state On bonus/tools: 보충 실습: 교환 안내</span>
+<span class="comment"># 보관 후 작업 파일과 커밋의 차이가 없으면 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git diff HEAD bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 가장 최근 항목이 방금 만든 stash인지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git stash list -1</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">stash@{0}: On bonus/tools: 보충 실습: 교환 안내</span>
+<span class="comment"># 위 이름이 맞을 때만 꺼냅니다. 성공하면 그 stash 항목은 제거됩니다.</span>
+<span class="command-row"><span><span class="cmd">git stash pop &#x27;stash@{0}&#x27;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (출력 일부)</span>
+<span class="out">	modified:   bonus-tools/notice.txt</span>
+<span class="comment"># 되돌아온 문장을 확인한 뒤 작업을 마칩니다.</span>
+<span class="command-row"><span><span class="cmd">tail -1 bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">교환 문의는 고객센터로 연락하세요.</span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;교환 안내 추가&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools 4d4d4d4] 교환 안내 추가</span>
+<span class="out">… (출력 일부)</span></pre></div></div></div></section>
+<section id="pick">
+<h2 class="section-title"><span class="icon">🍒</span> STEP 3 — cherry-pick · 필요한 변경 하나만 가져오기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:60%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">팀 브랜치의 초안은 제외하고 연락처만 반영</div></div><div class="step-body">
+<div class="code-block"><pre><span class="comment"># 임시 팀 브랜치에 서로 다른 파일로 두 커밋을 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/source bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;bonus/source&#x27;</span></pre></div>
+<details><summary><strong>“already exists”가 나왔나요? · 만든 커밋부터 확인하기</strong></summary>
+<p>브랜치가 있다는 뜻이지 두 커밋이 모두 있다는 뜻은 아닙니다. 아래 두 명령은 파일을 바꾸지 않습니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git log --oneline bonus/tools..bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>status에 파일이 보이거나 진행 중인 cherry-pick이 있으면 덮어쓰지 말고 <code>git status</code>를 강사와 확인하세요.<br>작업 폴더가 깨끗하면 기존 소스 브랜치로 이동한 뒤, 방금 본 로그에 따라 이어 갑니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git switch bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<ul><li><strong>로그가 비었음:</strong> 소스에만 있는 커밋이 없습니다. 아래의 초안 파일부터 만드세요.</li>
+<li><strong>‘행사 초안’ 한 줄:</strong> 초안은 건너뛰고 <code>contact.txt</code>를 만드는 줄부터 진행하세요.</li>
+<li><strong>위에서부터 ‘문의처 추가’, ‘행사 초안’ 두 줄:</strong> 두 파일을 다시 만들지 말고 아래의 <code>git log -2 --oneline</code>부터 진행하세요.</li></ul>
+<p>그 밖의 결과라면 마지막 커밋을 추측해서 가져오지 말고 멈추세요.</p></details>
+<div class="code-block"><pre><span class="comment"># 새로 시작하는 경우: bonus/source인지 확인한 뒤 파일을 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">bonus/source</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;미확정 행사&#x27; &gt; bonus-tools/draft.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/draft.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;행사 초안&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/source a111111] 행사 초안</span>
+<span class="out">… (출력 일부)</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;문의: 고객센터&#x27; &gt; bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;문의처 추가&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/source b222222] 문의처 추가</span>
+<span class="out">… (출력 일부)</span>
+<span class="comment"># 가져올 커밋이 맨 위의 문의처 커밋인지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git log -2 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">b222222 (HEAD -&gt; bonus/source) 문의처 추가</span>
+<span class="out">a111111 행사 초안</span>
+<span class="comment"># ‘문의처 추가’가 맨 위이고 그 직전이 ‘행사 초안’일 때만 받는 브랜치로 돌아갑니다.</span>
+<span class="command-row"><span><span class="cmd">git switch bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;bonus/tools&#x27;</span>
+<span class="comment"># 받는 쪽에서 문의처를 이미 반영했는지 확인합니다. 처음이면 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline bonus/tools -- bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># ‘문의처 추가’가 나오면 이미 반영했습니다. cherry-pick을 건너뛰고 git ls-files로 확인하세요.</span>
+<span class="comment"># 출력이 없고 현재 브랜치가 bonus/tools일 때만 문의처 변경을 가져옵니다. 다른 기록이면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git cherry-pick bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools c333333] 문의처 추가</span>
+<span class="out">… (출력 일부)</span>
+<span class="comment"># 두 파일을 조회해도 문의처만 출력됩니다.</span>
+<span class="command-row"><span><span class="cmd">git ls-files bonus-tools/draft.txt bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">bonus-tools/contact.txt</span></pre></div>
+<figure class="history"><figcaption>cherry-pick 직후 · 같은 문의처 변경, 서로 다른 커밋</figcaption>
+<svg viewBox="0 0 480 185" style="display:block;width:100%;max-width:600px" role="img" aria-label="공통 출발점에서 왼쪽 bonus/source에는 행사 초안과 문의처가 차례로 쌓였습니다. 오른쪽 bonus/tools에는 행사 초안 없이 새 문의처 커밋만 생겼습니다.">
+  <path d="M92 48V100L240 155L385 48" fill="none" stroke="#64748b" stroke-width="3"/>
+  <g stroke="#334155" stroke-width="2"><circle cx="92" cy="48" r="11" fill="#bfdbfe"/><circle cx="92" cy="100" r="11" fill="white"/><circle cx="240" cy="155" r="11" fill="white"/><circle cx="385" cy="48" r="11" fill="#fde68a"/></g>
+  <g fill="#172033" text-anchor="middle" font-size="15"><text x="92" y="21">bonus/source</text><text x="381" y="21">HEAD → bonus/tools</text><text x="172" y="53">문의처 · b222222</text><text x="172" y="105">초안 · a111111</text><text x="377" y="85">문의처 · c333333</text><text x="240" y="182">공통 출발점</text></g>
+</svg></figure>
+<p><strong>왜 두 문의처 커밋 사이에 연결선이 없을까요?</strong><br>선은 ‘내용을 가져온 곳’이 아니라 ‘부모 커밋’을 나타냅니다.<br>두 브랜치의 <code>contact.txt</code> 내용은 같습니다. 하지만 <code>draft.txt</code>는 소스에만 있으므로 전체 파일 구성이 같지는 않습니다.<br>이 예시에서 두 문의처 커밋은 부모와 ID도 다릅니다.</p></div></div></section>
+<section id="rm">
+<h2 class="section-title"><span class="icon">🗑️</span> STEP 4 — rm · 추적 파일 삭제 기록하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:80%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">4</div><div class="step-title">파일 삭제와 삭제 커밋 구분</div></div><div class="step-body">
+<div class="code-block"><pre><span class="comment"># 삭제 연습용 파일만 새로 만들어 커밋합니다.</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;종료된 행사&#x27; &gt; bonus-tools/expired.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/expired.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;임시 행사 등록&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools 5e5e5e5] 임시 행사 등록</span>
+<span class="out">… (출력 일부)</span>
+<span class="comment"># 파일을 실제로 지우고 삭제를 스테이징합니다.</span>
+<span class="command-row"><span><span class="cmd">git rm bonus-tools/expired.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">rm &#x27;bonus-tools/expired.txt&#x27;</span>
+<span class="comment"># 첫째 칸의 D는 삭제가 다음 커밋에 포함된다는 뜻입니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"><span class="st-green">D</span>  bonus-tools/expired.txt</span>
+<span class="comment"># 삭제를 기록한 뒤 이전 커밋에서 내용을 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;종료 행사 삭제&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools 6f6f6f6] 종료 행사 삭제</span>
+<span class="out">… (출력 일부)</span>
+<span class="command-row"><span><span class="cmd">git show HEAD~1:bonus-tools/expired.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">종료된 행사</span></pre></div>
+<figure class="history"><figcaption>삭제 커밋 전후 · 같은 경로의 두 스냅샷</figcaption><ol>
+  <li><b>HEAD</b> 종료 행사 삭제 · expired.txt 없음</li>
+  <li><b>HEAD~1</b> 임시 행사 등록 · expired.txt 있음</li>
+</ol></figure>
+<p><strong>확인:</strong> 현재 파일은 없어도 이전 커밋의 내용은 남아 있습니다.<br>실제 파일은 남기고 추적만 중단하는 <code>git rm --cached</code>와 구분하세요.</p></div></div></section>
+<section id="patch">
+<h2 class="section-title"><span class="icon">📝</span> STEP 5 — patch · 변경을 파일로 전달하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">5</div><div class="step-title">git diff로 패치 생성 → git apply로 적용</div></div><div class="step-body">
+<p>여기서 패치는 커밋이 아니라 바뀐 줄을 담은 파일입니다.<br>같은 PC에서 보내는 사람과 받는 사람의 작업을 차례로 재현합니다.<br>변수에 패치 경로를 저장하므로 이 항목은 같은 터미널에서 끝까지 진행하세요.</p>
+<figure><figcaption><strong>보내는 것은 파일 전체가 아니라 수정 지시입니다.</strong></figcaption><div class="flow"><span class="flow-box">보내는 사람<br>안내 한 줄 작성</span><span class="flow-arrow">→</span><span class="flow-box highlight">패치 파일<br>어디에 어떤 줄을 더할지 기록</span><span class="flow-arrow">→</span><span class="flow-box">받는 사람<br>작업 파일에 적용</span></div></figure>
+<p><code>cherry-pick</code>은 이미 있는 커밋을 골랐지만, 이 예시의 <code>git apply</code>에는 원본 커밋이 필요 없습니다.<br>받는 쪽 파일의 주변 문맥이 달라지면 적용되지 않을 수 있으므로 <code>--check</code>로 먼저 검사합니다.<br>적용에 성공해도 마지막에 직접 커밋하기 전까지 히스토리에 새 원은 생기지 않습니다.</p>
+<div class="code-block"><pre><span class="comment"># 보내는 사람: 안내 문구를 수정하고 변경분을 임시 파일에 저장합니다.</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;포장 문의는 주문 전에 접수하세요.&#x27; &gt;&gt; bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 임시 파일을 하나 만들고, 그 경로를 patchfile이라는 이름에 저장합니다.</span>
+<span class="command-row"><span><span class="cmd">patchfile=$(mktemp)</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 바뀐 줄(diff)을 그 임시 파일에 저장합니다. 화면에는 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git diff bonus-tools/notice.txt &gt; &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 패치에 의도한 파일과 추가 한 줄만 있는지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git apply --stat &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"> bonus-tools/notice.txt |    1 +</span>
+<span class="out"> 1 file changed, 1 insertion(+)</span>
+<span class="comment"># 위 확인 후에만 수정본을 원래대로 돌려 받는 쪽의 출발 상태를 재현합니다.</span>
+<span class="command-row"><span><span class="cmd">git restore bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 받는 사람: 충돌 없이 적용 가능한지 먼저 검사합니다. 성공하면 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git apply --check &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 패치를 적용하고 실제 파일의 마지막 줄을 읽습니다.</span>
+<span class="command-row"><span><span class="cmd">git apply &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">tail -1 bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">포장 문의는 주문 전에 접수하세요.</span>
+<span class="comment"># apply만으로는 커밋되지 않습니다. 상태 확인 후 변경을 기록합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"> <span class="st-red">M</span> bonus-tools/notice.txt</span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;패치로 포장 안내 반영&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools 7a7a7a7] 패치로 포장 안내 반영</span>
+<span class="out">… (출력 일부)</span></pre></div></div></div></section>
+<section id="finish"><h2 class="section-title">마무리 — main으로 돌아가기</h2><div class="step-section"><div class="step-body">
+<div class="code-block"><pre><span class="comment"># 파일 목록이 비어 있을 때 main으로 돌아갑니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git switch main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;main&#x27;</span></pre></div>
+<p>실습 커밋과 태그는 로컬에 남아 다시 확인할 수 있습니다.</p></div></div></section>
+<footer><nav class="lesson-nav" aria-label="하단 실습 이동">
+<a href="git_rebase_guide.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l-7 7 7 7 M7 12h13"/></svg><span><small>이전 실습</small><strong>실습 6(선택) · merge와 rebase 비교</strong></span></a>
+<a href="index.html" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span><small>과정 한눈에 보기</small><strong>전체 실습 지도</strong></span></a>
+</nav>
+</footer></main>
+<script>
+function copyCode(btn) {
+  return copyText(btn, btn.closest('.command-row').querySelector('.cmd').textContent, '명령 복사');
+}
+
+function copyFile(btn) {
+  const pre = btn.closest('.file-preview').querySelector('pre');
+  return copyText(btn, pre.textContent, '내용 복사');
+}
+
+async function copyText(btn, text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '✓ 복사됨';
+    btn.classList.add('copied');
+  } catch {
+    btn.textContent = '복사 실패 · 텍스트를 직접 선택하세요';
+  }
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2500);
+}
+</script>
+</body></html>

@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실습 6(선택) · merge와 rebase 비교하기</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --secondary: #7c3aed;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --commit1: #2563eb;
+    --commit2: #d97706;
+    --commit3: #16a34a;
+    --commit4: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Apple SD Gothic Neo', '맑은 고딕', sans-serif;
+    background: #f1f5f9;
+    color: var(--gray-900);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── TOP HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #6d28d9 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+    text-align: center;
+  }
+  .site-header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .site-header h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; }
+  .site-header p { font-size: 1.05rem; opacity: 0.85; max-width: 640px; margin: 0 auto; word-break: keep-all; text-wrap: balance; }
+
+  /* ── TOC ── */
+
+  /* ── LAYOUT ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── STEP SECTION ── */
+  .step-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--gray-100);
+    background: var(--gray-50);
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); }
+  .step-subtitle { font-size: 0.85rem; color: var(--gray-500); margin-top: 2px; }
+  .step-body { padding: 24px 28px; }
+
+  /* ── COMMIT STEPS (colored) ── */
+  .commit-section { border-radius: 14px; overflow: hidden; margin-bottom: 32px; }
+  .commit-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 28px; color: #fff;
+  }
+  .commit-num {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .c1-header { background: var(--commit1); }
+  .c2-header { background: var(--commit2); }
+  .c3-header { background: var(--commit3); }
+  .c4-header { background: var(--commit4); }
+
+  .commit-body {
+    background: #fff;
+    border: 2px solid;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 24px 28px;
+  }
+  .c1-body { border-color: var(--commit1); box-shadow: 0 2px 10px rgba(37,99,235,0.08); }
+  .c2-body { border-color: var(--commit2); box-shadow: 0 2px 10px rgba(217,119,6,0.08); }
+  .c3-body { border-color: var(--commit3); box-shadow: 0 2px 10px rgba(22,163,74,0.08); }
+  .c4-body { border-color: var(--commit4); box-shadow: 0 2px 10px rgba(220,38,38,0.08); }
+
+  /* ── OS TAB ── */
+  .os-tabs { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--gray-200); margin-bottom: 16px; }
+  .os-tab {
+    flex: 1; padding: 10px 0; text-align: center; cursor: pointer;
+    font-weight: 600; font-size: 0.9rem; border: none; background: var(--gray-100); color: var(--gray-500);
+    transition: all 0.2s;
+  }
+  .os-tab.active { background: var(--primary); color: #fff; }
+  .os-content { display: none; }
+  .os-content.active { display: block; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    position: relative;
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    color: #e2e8f0;
+    font-family: 'Consolas', 'D2Coding', 'Courier New', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-block .cmd { color: #93c5fd; font-weight: 700; }
+  .code-block .comment { color: #6b7280; font-style: italic; }
+  .code-block .out { color: #86efac; }
+  .code-block .path { color: #fde68a; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #94a3b8; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 5px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .copy-btn.copied { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .file-preview-header .copy-btn { position: static; margin-left: auto; background: #334155; color: #fff; }
+  .file-preview-header .copy-btn.copied { background: #166534; }
+
+  /* ── FILE CONTENT PREVIEW ── */
+  .file-preview {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .file-preview-header {
+    background: var(--gray-200);
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-preview pre {
+    padding: 14px 16px;
+    font-family: 'Consolas', 'D2Coding', monospace;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+  .added { background: #bbf7d0; color: #15803d; }
+  .file-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex; gap: 12px; border-radius: 8px; padding: 14px 16px; margin: 12px 0;
+  }
+  .callout-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-body > strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+  .callout-body p, .callout-body ul { font-size: 0.88rem; }
+  .callout-body ul { padding-left: 18px; }
+  .callout-body li { margin: 3px 0; }
+  .info { background: var(--primary-light); border-left: 3px solid var(--primary); }
+  .info .callout-icon { color: var(--primary); }
+  .info strong { color: var(--primary); }
+  .warn { background: var(--warning-light); border-left: 3px solid var(--warning); }
+  .warn .callout-icon { color: var(--warning); }
+  .warn strong { color: var(--warning); }
+  .success-box { background: var(--success-light); border-left: 3px solid var(--success); }
+  .success-box .callout-icon { color: var(--success); }
+  .success-box strong { color: var(--success); }
+  .danger-box { background: var(--danger-light); border-left: 3px solid var(--danger); }
+  .danger-box .callout-icon { color: var(--danger); }
+  .danger-box strong { color: var(--danger); }
+
+  /* ── STEP BULLETS ── */
+  .steps-list { list-style: none; padding: 0; }
+  .steps-list li {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .steps-list li:last-child { border-bottom: none; }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── SNAPSHOT TABLE ── */
+  .snapshot-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+    gap: 6px;
+    font-size: 0.78rem;
+    margin: 16px 0;
+  }
+  .sg-header {
+    text-align: center; font-weight: 700; padding: 8px 4px; border-radius: 6px; color: #fff;
+  }
+  .sg-h0 { background: var(--gray-500); }
+  .sg-h1 { background: var(--commit1); }
+  .sg-h2 { background: var(--commit2); }
+  .sg-h3 { background: var(--commit3); }
+  .sg-h4 { background: var(--commit4); }
+  .sg-cell {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 8px 8px; text-align: center;
+    font-family: monospace; font-size: 0.75rem; color: var(--gray-700);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-label { background: var(--gray-100); font-weight: 700; color: var(--gray-700); font-family: sans-serif; }
+  .sg-new { background: #fef9c3; border-color: #fde68a; color: #92400e; }
+  .sg-link { background: var(--gray-100); color: var(--gray-500); font-style: italic; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    background: var(--gray-50); border-radius: 10px; padding: 16px 20px; margin: 12px 0;
+  }
+  .flow-box {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600; color: var(--gray-700);
+    text-align: center;
+  }
+  .flow-box.highlight { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .flow-arrow { color: var(--gray-400); font-size: 1.1rem; font-weight: 300; }
+  .route-map { overflow-x: auto; margin: 16px 0; }
+  .route-map svg { display: block; width: 100%; min-width: 470px; height: auto; }
+  .route-map text { text-anchor: middle; fill: #1e293b; font-size: 16px; }
+  .route-map .place { fill: white; font-weight: 700; }
+  .route-map figcaption { margin-top: 10px; }
+  .history { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--gray-200); border-radius: 8px; }
+  .history figcaption { font-weight: 700; }
+  .history ol { list-style: none; padding: 0; margin: 8px 0 0; }
+  .history li { position: relative; margin: 0; padding: 6px 0 6px 36px; }
+  .history li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 19px; height: 100%; border-left: 2px solid #64748b; }
+  .history li::after { content: ''; position: absolute; box-sizing: border-box; left: 2px; top: 8px; width: 22px; height: 22px; border: 2px solid #475569; border-radius: 50%; background: white; }
+  .history li:first-child::after { background: #fde68a; border-color: #92400e; }
+  .history b { display: inline-block; font-size: .8rem; color: #14532d; background: #dcfce7; padding: 0 6px; border-radius: 4px; }
+  .command-row { display: inline-grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; vertical-align: top; }
+  .line-copy { position: static; white-space: nowrap; }
+  .snapshot-grid { overflow-x: auto; }
+
+  /* ── CHECK LIST ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--gray-100); font-size: 0.9rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border: 2px solid var(--gray-300); border-radius: 4px;
+    flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .check-box:hover { border-color: var(--primary); }
+  .check-box.checked { background: var(--success); border-color: var(--success); }
+  .check-box.checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+  .checklist label { cursor: pointer; }
+
+  /* ── INLINE CODE ── */
+  code {
+    background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 1px 6px; font-family: 'Consolas', 'D2Coding', monospace; font-size: 0.85em;
+    color: #be185d;
+  }
+
+  /* ── SECTION DIVIDER ── */
+  .section-title {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.5rem; font-weight: 800; color: var(--gray-900);
+    margin: 44px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .section-title .icon { font-size: 1.6rem; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap { background: var(--gray-100); border-radius: 20px; height: 8px; margin: 8px 0 20px; }
+  .progress-bar { height: 8px; border-radius: 20px; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+  h3 { font-size: 1rem; font-weight: 700; color: var(--gray-800); margin: 18px 0 8px; }
+  h4 { font-size: 0.92rem; font-weight: 700; color: var(--gray-700); margin: 14px 0 6px; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  strong { font-weight: 700; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 32px; color: var(--gray-500); font-size: 0.85rem;
+    border-top: 1px solid var(--gray-200); background: #fff; margin-top: 40px;
+  }
+  .lesson-nav { margin: 32px 0 16px; padding: 16px; background: #e8eef8; border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,165px),1fr)); gap: 10px; }
+  .lesson-nav a { display: flex; gap: 12px; align-items: center; padding: 14px; min-height: 70px; color: #172f57; background: #fff; border: 1px solid #96a9c5; border-radius: 10px; text-decoration: none; line-height: 1.4; }
+  .lesson-nav a.primary { color: white; background: #2347a0; border-color: #2347a0; }
+  .lesson-nav a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .lesson-nav a:focus-visible { outline: 3px solid #925000; outline-offset: 3px; }
+  .lesson-nav svg { width: 34px; height: 34px; padding: 7px; flex: none; background: #e7eefb; color: #2347a0; border-radius: 9px; }
+  .lesson-nav .primary svg { color: #fff; background: #385cb3; }
+  .lesson-nav small, .lesson-nav strong { display: block; }
+  .lesson-nav small { font-size: .79rem; }
+  .lesson-nav strong { font-size: 1rem; }
+  @media (max-width: 580px) { .lesson-nav { grid-template-columns: 1fr; } }
+</style>
+</head><body>
+<header class="site-header"><div class="badge">🎓 실습 6(선택) · merge와 rebase</div><h1>같은 변경을 두 방식으로 합쳐 보기</h1><p>가격과 배송 안내를 모두 반영하면 파일은 같습니다.<br>그런데 커밋 그래프는 왜 달라질까요?</p></header>
+<main class="container"><aside class="callout info"><div class="callout-body"><strong>실습 시작 → 완료 상태</strong><p>시작: 실습 3 이후 · main에 shipping.txt 있음 · 현재 작업 폴더가 깨끗함<br>완료: main으로 복귀 · lab/merge와 lab/rebase의 파일 내용이 같음<br><strong>흐름:</strong> 두 실험 브랜치 준비 → 기준에 가격 커밋 추가 → merge와 rebase로 각각 반영 → 파일·그래프·커밋 ID 비교</p>
+<details><summary>실습을 중간부터 다시 시작한다면?</summary><p>브랜치가 이미 있다는 메시지는 삭제하라는 뜻이 아닙니다.<br>shop-data 안에서 아래 두 명령으로 현재 브랜치·변경 파일·기존 브랜치를 먼저 확인하세요.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git branch --list</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>예상한 브랜치가 있고 작업 폴더가 깨끗하면 <code>git log -3 --oneline</code>로 마지막 완료 단계와 비교하세요.<br>이 실습을 마쳤다면 현재 브랜치는 main이고, <code>lab/merge</code> 맨 위는 <code>배송과 행사 가격 병합</code>, <code>lab/rebase</code> 맨 위는 <code>배송 조회 방법 추가</code>입니다.<br>lab 브랜치가 이미 있다면 이름표와 로그를 확인하고, 완료한 merge나 rebase부터 다시 실행하지 마세요.</p></details></div></aside>
+
+<section id="start">
+<h2 class="section-title"><span class="icon">🌿</span> STEP 1 — 같은 배송 커밋에서 두 실험 시작하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:25%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">1</div><div class="step-title">출발점과 작업 폴더 확인</div></div><div class="step-body">
+<p class="goal" style="background:var(--gray-50);border-left:3px solid var(--secondary);padding:10px 14px;border-radius:6px"><strong>이번 STEP에서 할 일:</strong> merge와 rebase를 공정하게 비교하려면 두 실험이 <strong>똑같은 상태에서 출발</strong>해야 합니다.<br>① <code>main</code>에서 기준 브랜치 <code>lab/base</code>를 만들고(다른 팀원의 작업 줄기 역할), ② <code>lab/merge</code>에서 배송 커밋 하나를 만든 뒤, ③ 같은 커밋에 <code>lab/rebase</code> 이름표를 하나 더 붙입니다.<br>이 STEP이 끝나면 <code>lab/merge</code>와 <code>lab/rebase</code>는 같은 배송 커밋을 가리킵니다.</p>
+<p>실습 3을 마친 <code>shop-data</code>에서 시작합니다.<br>실습 4~5까지 진행했더라도 같은 로컬 main을 출발점으로 사용합니다.</p>
+<div class="callout warn"><div class="callout-body"><strong>연습 브랜치만 다시 씁니다.</strong><p>공유한 PR 브랜치에는 rebase하지 않으며 이 실습에는 Push가 없습니다.<br>아래 첫 명령에서 변경 파일이 나오거나 브랜치 생성에 실패하면 멈추세요.</p></div></div>
+<div class="code-block"><pre><span class="comment"># 미커밋 변경이 없으면 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># main은 그대로 두고 비교 기준을 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c lab/base main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;lab/base&#x27;</span>
+<span class="comment"># 배송 작업 브랜치로 이동합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c lab/merge</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;lab/merge&#x27;</span>
+<span class="comment"># 기존 배송 안내에 조회 방법 한 줄을 덧붙입니다.</span>
+<span class="command-row"><span><span class="cmd">printf &#x27;\n배송 조회: 주문 내역에서 확인하세요.\n&#x27; &gt;&gt; shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 배송 변경을 기록합니다.</span>
+<span class="command-row"><span><span class="cmd">git add shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;배송 조회 방법 추가&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[lab/merge a111111] 배송 조회 방법 추가</span>
+<span class="comment"># 같은 커밋에 rebase 실험용 이름표도 붙입니다. 브랜치 이동은 하지 않습니다.</span>
+<span class="command-row"><span><span class="cmd">git branch lab/rebase</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 두 이름표가 한 커밋에 있는지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">a111111 (HEAD -&gt; lab/merge, lab/rebase) 배송 조회 방법 추가</span></pre></div>
+</div></div></section>
+<section id="price">
+<h2 class="section-title"><span class="icon">💰</span> STEP 2 — 기준 브랜치에 가격 변경 추가하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:50%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">2</div><div class="step-title">배송 작업과 독립된 기준 커밋 만들기</div></div><div class="step-body">
+<p class="goal" style="background:var(--gray-50);border-left:3px solid var(--secondary);padding:10px 14px;border-radius:6px"><strong>이번 STEP에서 할 일:</strong> 기준 브랜치에 새 커밋을 추가해, 배송 브랜치와 <strong>갈라진 상태</strong>를 만듭니다.<br>배송 안내를 작업하는 동안 다른 팀원이 <code>lab/base</code>에 행사 가격을 등록했다고 가정합니다. 이렇게 갈라진 두 줄기를 STEP 3에서 두 가지 방식으로 합칩니다.</p>
+<p>파일이 다르므로 이번에는 충돌 해결이 아니라 히스토리의 차이에 집중할 수 있습니다.</p>
+<div class="code-block"><pre><span class="comment"># 배송 커밋이 없는 기준 브랜치로 이동합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch lab/base</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;lab/base&#x27;</span>
+<span class="comment"># 새 파일에 행사 가격을 기록하고 커밋합니다.</span>
+<span class="command-row"><span><span class="cmd">echo 9900 &gt; event-price.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add event-price.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;행사 가격 9900원 등록&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[lab/base b222222] 행사 가격 9900원 등록</span></pre></div>
+</div></div></section>
+<section id="combine">
+<h2 class="section-title"><span class="icon">🔀</span> STEP 3 — 같은 기준을 merge와 rebase로 반영하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:75%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">두 실험 모두 배송 브랜치에서 실행</div></div><div class="step-body">
+<p class="goal" style="background:var(--gray-50);border-left:3px solid var(--secondary);padding:10px 14px;border-radius:6px"><strong>이번 STEP에서 할 일:</strong> 갈라진 두 줄기를 <strong>같은 출발 상태에서 방식만 바꿔</strong> 합칩니다.<br><code>lab/merge</code>에서는 merge로 배송 커밋과 가격 커밋을 병합 커밋으로 잇고, <code>lab/rebase</code>에서는 rebase로 배송 커밋을 가격 커밋 위로 옮겨 다시 쌓습니다.<br>출발 상태가 같으므로, STEP 4에서 보이는 차이는 모두 방식의 차이입니다.</p>
+<div class="code-block"><pre><span class="comment"># 첫 번째 사본: 배송 커밋과 가격 커밋을 병합 커밋으로 잇습니다.</span>
+<span class="command-row"><span><span class="cmd">git switch lab/merge</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;lab/merge&#x27;</span>
+<span class="command-row"><span><span class="cmd">git merge --no-ff lab/base -m &quot;배송과 행사 가격 병합&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Merge made by the &#x27;ort&#x27; strategy.</span>
+<span class="out">… (이하 생략)</span>
+<span class="comment"># 두 번째 사본: 원래 배송 커밋의 변경을 가격 커밋 위에 다시 적용합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch lab/rebase</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;lab/rebase&#x27;</span>
+<span class="command-row"><span><span class="cmd">git rebase lab/base</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (진행 메시지 생략)</span>
+<span class="out">Successfully rebased and updated refs/heads/lab/rebase.</span></pre></div>
+<p><code>git rebase lab/base</code>에서 이동하는 이름표는 <strong>현재 브랜치인 lab/rebase</strong>입니다.<br>기준으로 지정한 lab/base는 가격 커밋을 그대로 가리킵니다.</p>
+</div></div></section>
+<section id="compare">
+<h2 class="section-title"><span class="icon">🔎</span> STEP 4 — 파일·그래프·커밋 ID 비교하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">4</div><div class="step-title">두 결과에서 같은 것과 다른 것 찾기</div></div><div class="step-body">
+<p class="goal" style="background:var(--gray-50);border-left:3px solid var(--secondary);padding:10px 14px;border-radius:6px"><strong>이번 STEP에서 할 일:</strong> 두 결과를 세 가지로 비교합니다.<br>① 최종 파일 내용은 같은지, ② 커밋 그래프 모양은 어떻게 다른지, ③ 같은 배송 커밋의 ID는 같은지 차례로 확인합니다.</p>
+<p><strong>먼저 예측해 보세요:</strong> 배송 문구가 같으면 두 그래프에서 배송 커밋의 ID도 같을까요?</p>
+<div class="code-block"><pre><span class="comment"># 두 끝점의 전체 파일을 비교합니다. 출력이 없으면 내용이 같습니다.</span>
+<span class="command-row"><span><span class="cmd">git diff --stat lab/merge lab/rebase</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 공통 출발점(main) 이후의 merge 이력을 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git log --graph --oneline main..lab/merge</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">*   c333333 (lab/merge) 배송과 행사 가격 병합</span>
+<span class="out">|\</span>
+<span class="out">| * b222222 (lab/base) 행사 가격 9900원 등록</span>
+<span class="out">* a111111 배송 조회 방법 추가</span>
+<span class="comment"># 같은 범위에서 rebase 이력을 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git log --graph --oneline main..lab/rebase</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">* d444444 (HEAD -&gt; lab/rebase) 배송 조회 방법 추가</span>
+<span class="out">* b222222 (lab/base) 행사 가격 9900원 등록</span></pre></div>
+<figure class="history"><figcaption>커밋 그래프 비교 · 위가 최신, 선은 부모와의 연결</figcaption>
+<svg viewBox="0 0 480 185" style="display:block;width:100%;max-width:620px" role="img" aria-label="merge는 기존 배송과 가격 두 커밋을 병합 커밋으로 잇고, rebase는 가격 커밋 위에 새 배송 커밋을 쌓습니다.">
+<g text-anchor="middle" fill="#172033"><text x="112" y="21">merge · 두 부모</text><text x="361" y="21">rebase · 일직선</text></g>
+<path d="M112 48L48 105L112 164L182 105Z M320 48V164" fill="none" stroke="#64748b" stroke-width="3"/>
+<g stroke="#334155" stroke-width="2"><circle cx="112" cy="48" r="11" fill="#fde68a"/><circle cx="48" cy="105" r="11" fill="#bfdbfe"/><circle cx="182" cy="105" r="11" fill="#dcfce7"/><circle cx="112" cy="164" r="11" fill="white"/><circle cx="320" cy="48" r="11" fill="#fde68a"/><circle cx="320" cy="105" r="11" fill="#dcfce7"/><circle cx="320" cy="164" r="11" fill="white"/></g>
+<g font-size="15"><text x="131" y="52">병합</text><text x="5" y="109">배송</text><text x="198" y="109">가격</text><text x="130" y="169">출발점</text><text x="339" y="53">새 배송 커밋</text><text x="339" y="110">가격</text><text x="339" y="169">출발점</text></g></svg></figure>
+<p><strong>완료 기준:</strong> 파일 비교 결과는 비어 있고, 배송 커밋의 메시지는 같지만 ID는 다릅니다.<br>rebase가 가격 커밋을 새 부모로 삼아 배송 커밋을 다시 만들었기 때문입니다.<br>예시의 ID 대신 내 로그에서 배송 커밋 두 개의 실제 ID를 비교하세요.</p>
+<div class="code-block"><pre><span class="comment"># 실험 브랜치는 남겨 두고 원래 상품 작업으로 돌아갑니다.</span>
+<span class="command-row"><span><span class="cmd">git switch main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;main&#x27;</span></pre></div>
+</div></div></section>
+<footer><nav class="lesson-nav" aria-label="하단 실습 이동">
+<a href="git_pr_review_guide.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l-7 7 7 7 M7 12h13"/></svg><span><small>이전 실습</small><strong>실습 5 · PR 리뷰와 수정 반영</strong></span></a>
+<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span><small>과정 한눈에 보기</small><strong>전체 실습 지도</strong></span></a>
+<a href="git_bonus_guide.html" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5l7 7-7 7 M17 12H4"/></svg><span><small>다음 실습</small><strong>보충 · Git 도구 다섯 가지</strong></span></a>
+</nav>
+</footer></main>
+<script>
+function copyCode(btn) {
+  return copyText(btn, btn.closest('.command-row').querySelector('.cmd').textContent, '명령 복사');
+}
+
+function copyFile(btn) {
+  const pre = btn.closest('.file-preview').querySelector('pre');
+  return copyText(btn, pre.textContent, '내용 복사');
+}
+
+async function copyText(btn, text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '✓ 복사됨';
+    btn.classList.add('copied');
+  } catch {
+    btn.textContent = '복사 실패 · 텍스트를 직접 선택하세요';
+  }
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2500);
+}
+</script>
+</body></html>

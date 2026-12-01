@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git 되돌리기 실습 — 배송비 변경 복구하기</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --secondary: #7c3aed;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --commit1: #2563eb;
+    --commit2: #d97706;
+    --commit3: #16a34a;
+    --commit4: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Apple SD Gothic Neo', '맑은 고딕', sans-serif;
+    background: #f1f5f9;
+    color: var(--gray-900);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── TOP HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #6d28d9 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+    text-align: center;
+  }
+  .site-header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .site-header h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; }
+  .site-header p { font-size: 1.05rem; opacity: 0.85; max-width: 640px; margin: 0 auto; word-break: keep-all; text-wrap: balance; }
+
+  /* ── TOC ── */
+  .toc {
+    background: #fff;
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin: 32px auto;
+    max-width: 900px;
+  }
+  .toc h2 { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 5px 0; }
+  .toc a { color: var(--gray-700); text-decoration: none; }
+  .toc a:hover { color: var(--primary); text-decoration: underline; }
+  .toc .undo-map { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .undo-map li { margin: 0; }
+  .undo-map a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 12px 16px; border-radius: 8px; background: var(--gray-100); }
+  .undo-map strong, .undo-map small { display: block; }
+  .undo-map code { color: var(--primary); background: white; }
+  .undo-map a:focus-visible { outline: 2px solid var(--primary); }
+  @media (max-width: 640px) {
+    .undo-map a { grid-template-columns: auto minmax(0, 1fr); }
+    .undo-map code { grid-column: 2; justify-self: start; }
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── STEP SECTION ── */
+  .step-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--gray-100);
+    background: var(--gray-50);
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); }
+  .step-subtitle { font-size: 0.85rem; color: var(--gray-500); margin-top: 2px; }
+  .step-body { padding: 24px 28px; }
+
+  /* ── COMMIT STEPS (colored) ── */
+  .commit-section { border-radius: 14px; overflow: hidden; margin-bottom: 32px; }
+  .commit-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 28px; color: #fff;
+  }
+  .commit-num {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .c1-header { background: var(--commit1); }
+  .c2-header { background: var(--commit2); }
+  .c3-header { background: var(--commit3); }
+  .c4-header { background: var(--commit4); }
+
+  .commit-body {
+    background: #fff;
+    border: 2px solid;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 24px 28px;
+  }
+  .c1-body { border-color: var(--commit1); box-shadow: 0 2px 10px rgba(37,99,235,0.08); }
+  .c2-body { border-color: var(--commit2); box-shadow: 0 2px 10px rgba(217,119,6,0.08); }
+  .c3-body { border-color: var(--commit3); box-shadow: 0 2px 10px rgba(22,163,74,0.08); }
+  .c4-body { border-color: var(--commit4); box-shadow: 0 2px 10px rgba(220,38,38,0.08); }
+
+  /* ── OS TAB ── */
+  .os-tabs { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--gray-200); margin-bottom: 16px; }
+  .os-tab {
+    flex: 1; padding: 10px 0; text-align: center; cursor: pointer;
+    font-weight: 600; font-size: 0.9rem; border: none; background: var(--gray-100); color: var(--gray-500);
+    transition: all 0.2s;
+  }
+  .os-tab.active { background: var(--primary); color: #fff; }
+  .os-content { display: none; }
+  .os-content.active { display: block; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    position: relative;
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    color: #e2e8f0;
+    font-family: 'Consolas', 'D2Coding', 'Courier New', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-block .cmd { color: #93c5fd; font-weight: 700; }
+  .code-block .comment { color: #6b7280; font-style: italic; }
+  .code-block .out { color: #86efac; }
+  .code-block .path { color: #fde68a; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #94a3b8; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 5px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .copy-btn.copied { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .file-preview-header .copy-btn { position: static; margin-left: auto; background: #334155; color: #fff; }
+  .file-preview-header .copy-btn.copied { background: #166534; }
+
+  /* ── FILE CONTENT PREVIEW ── */
+  .file-preview {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .file-preview-header {
+    background: var(--gray-200);
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-preview pre {
+    padding: 14px 16px;
+    font-family: 'Consolas', 'D2Coding', monospace;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+  .added { background: #bbf7d0; color: #15803d; }
+  .file-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex; gap: 12px; border-radius: 8px; padding: 14px 16px; margin: 12px 0;
+  }
+  .callout-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-body > strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+  .callout-body p, .callout-body ul { font-size: 0.88rem; }
+  .callout-body ul { padding-left: 18px; }
+  .callout-body li { margin: 3px 0; }
+  .info { background: var(--primary-light); border-left: 3px solid var(--primary); }
+  .info .callout-icon { color: var(--primary); }
+  .info strong { color: var(--primary); }
+  .warn { background: var(--warning-light); border-left: 3px solid var(--warning); }
+  .warn .callout-icon { color: var(--warning); }
+  .warn strong { color: var(--warning); }
+  .success-box { background: var(--success-light); border-left: 3px solid var(--success); }
+  .success-box .callout-icon { color: var(--success); }
+  .success-box strong { color: var(--success); }
+  .danger-box { background: var(--danger-light); border-left: 3px solid var(--danger); }
+  .danger-box .callout-icon { color: var(--danger); }
+  .danger-box strong { color: var(--danger); }
+
+  /* ── STEP BULLETS ── */
+  .steps-list { list-style: none; padding: 0; }
+  .steps-list li {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .steps-list li:last-child { border-bottom: none; }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── SNAPSHOT TABLE ── */
+  .snapshot-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+    gap: 6px;
+    font-size: 0.78rem;
+    margin: 16px 0;
+  }
+  .sg-header {
+    text-align: center; font-weight: 700; padding: 8px 4px; border-radius: 6px; color: #fff;
+  }
+  .sg-h0 { background: var(--gray-500); }
+  .sg-h1 { background: var(--commit1); }
+  .sg-h2 { background: var(--commit2); }
+  .sg-h3 { background: var(--commit3); }
+  .sg-h4 { background: var(--commit4); }
+  .sg-cell {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 8px 8px; text-align: center;
+    font-family: monospace; font-size: 0.75rem; color: var(--gray-700);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-label { background: var(--gray-100); font-weight: 700; color: var(--gray-700); font-family: sans-serif; }
+  .sg-new { background: #fef9c3; border-color: #fde68a; color: #92400e; }
+  .sg-link { background: var(--gray-100); color: var(--gray-500); font-style: italic; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    background: var(--gray-50); border-radius: 10px; padding: 16px 20px; margin: 12px 0;
+  }
+  .flow-box {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600; color: var(--gray-700);
+    text-align: center;
+  }
+  .flow-box.highlight { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .flow-arrow { color: var(--gray-400); font-size: 1.1rem; font-weight: 300; }
+  .route-map { overflow-x: auto; margin: 16px 0; }
+  .route-map svg { display: block; width: 100%; min-width: 470px; height: auto; }
+  .route-map text { text-anchor: middle; fill: #1e293b; font-size: 16px; }
+  .route-map .place { fill: white; font-weight: 700; }
+  .route-map figcaption { margin-top: 10px; }
+  .history { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--gray-200); border-radius: 8px; }
+  .history figcaption { font-weight: 700; }
+  .history ol { list-style: none; padding: 0; margin: 8px 0 0; }
+  .history li { position: relative; margin: 0; padding: 6px 0 6px 36px; }
+  .history li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 19px; height: 100%; border-left: 2px solid #64748b; }
+  .history li::after { content: ''; position: absolute; box-sizing: border-box; left: 2px; top: 8px; width: 22px; height: 22px; border: 2px solid #475569; border-radius: 50%; background: white; }
+  .history li:first-child::after { background: #fde68a; border-color: #92400e; }
+  .history b { display: inline-block; font-size: .8rem; color: #14532d; background: #dcfce7; padding: 0 6px; border-radius: 4px; }
+  .command-row { display: inline-grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; vertical-align: top; }
+  .line-copy { position: static; white-space: nowrap; }
+  .snapshot-grid { overflow-x: auto; }
+
+  /* ── CHECK LIST ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--gray-100); font-size: 0.9rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border: 2px solid var(--gray-300); border-radius: 4px;
+    flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .check-box:hover { border-color: var(--primary); }
+  .check-box.checked { background: var(--success); border-color: var(--success); }
+  .check-box.checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+  .checklist label { cursor: pointer; }
+
+  /* ── INLINE CODE ── */
+  code {
+    background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 1px 6px; font-family: 'Consolas', 'D2Coding', monospace; font-size: 0.85em;
+    color: #be185d;
+  }
+
+  /* ── SECTION DIVIDER ── */
+  .section-title {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.5rem; font-weight: 800; color: var(--gray-900);
+    margin: 44px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .section-title .icon { font-size: 1.6rem; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap { background: var(--gray-100); border-radius: 20px; height: 8px; margin: 8px 0 20px; }
+  .progress-bar { height: 8px; border-radius: 20px; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+  h3 { font-size: 1rem; font-weight: 700; color: var(--gray-800); margin: 18px 0 8px; }
+  h4 { font-size: 0.92rem; font-weight: 700; color: var(--gray-700); margin: 14px 0 6px; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  strong { font-weight: 700; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 32px; color: var(--gray-500); font-size: 0.85rem;
+    border-top: 1px solid var(--gray-200); background: #fff; margin-top: 40px;
+  }
+  .lesson-nav { margin: 32px 0 16px; padding: 16px; background: #e8eef8; border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,165px),1fr)); gap: 10px; }
+  .lesson-nav a { display: flex; gap: 12px; align-items: center; padding: 14px; min-height: 70px; color: #172f57; background: #fff; border: 1px solid #96a9c5; border-radius: 10px; text-decoration: none; line-height: 1.4; }
+  .lesson-nav a.primary { color: white; background: #2347a0; border-color: #2347a0; }
+  .lesson-nav a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .lesson-nav a:focus-visible { outline: 3px solid #925000; outline-offset: 3px; }
+  .lesson-nav svg { width: 34px; height: 34px; padding: 7px; flex: none; background: #e7eefb; color: #2347a0; border-radius: 9px; }
+  .lesson-nav .primary svg { color: #fff; background: #385cb3; }
+  .lesson-nav small, .lesson-nav strong { display: block; }
+  .lesson-nav small { font-size: .79rem; }
+  .lesson-nav strong { font-size: 1rem; }
+  @media (max-width: 580px) { .lesson-nav { grid-template-columns: 1fr; } }
+  .code-block .st-green { color: #4ade80; font-weight: 700; }
+  .code-block .st-red { color: #f87171; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="badge">🎓 실습 2 · 변경 취소와 커밋 복구</div>
+  <h1>Git 되돌리기: 배송비 변경 복구하기</h1>
+  <p>배송비를 잘못 입력했다면, 먼저 그 변경이 어디까지 기록됐는지 확인하세요.</p>
+</header>
+<main class="container">
+  <nav class="toc" aria-label="상황별 되돌리기 지도">
+    <h2>🗺️ 상황별 되돌리기 지도</h2>
+    <p>내 상황을 고르면 해당 단계의 설명으로 이동합니다.<br>
+    직접 명령을 실행할 때는 <a href="#setup">준비 단계</a>부터 순서대로 진행하세요.</p>
+    <ol class="undo-map">
+      <li><a href="#restore"><span class="step-dot">1</span><span><strong>add 전 · 방금 수정한 파일을 원래대로 돌리고 싶다</strong><small>잘못 입력한 9000원은 버리고, 원래 값인 3000원으로 되돌립니다.</small></span><code>git restore</code></a></li>
+      <li><a href="#unstage"><span class="step-dot">2</span><span><strong>add 후 · 수정은 남기고 다음 커밋에서만 빼고 싶다</strong><small>파일에는 2500원을 그대로 두고, add한 상태만 취소합니다.</small></span><code>git restore --staged</code></a></li>
+      <li><a href="#amend"><span class="step-dot">3</span><span><strong>Push 전 · 방금 만든 커밋의 내용이나 메시지를 고치고 싶다</strong><small>새 커밋을 하나 더 쌓지 않고, 마지막 커밋의 배송비를 2000원으로 바로잡습니다.</small></span><code>git commit --amend</code></a></li>
+      <li><a href="#reset"><span class="step-dot">4</span><span><strong>Push 전 · 방금 만든 커밋 자체를 취소하고 싶다</strong><small>이전 커밋으로 돌아갑니다. 파일 수정까지 버릴지는 reset 옵션으로 선택합니다.</small></span><code>git reset</code></a></li>
+      <li><a href="#revert"><span class="step-dot">5</span><span><strong>Push 후 · 팀에 공유한 변경을 취소하고 싶다</strong><small>할인 기록은 지우지 않고, 배송비를 3000원으로 되돌리는 커밋을 추가합니다.</small></span><code>git revert</code></a></li>
+      <li><a href="#reflog"><span class="step-dot">6</span><span><strong>hard reset 후 · 로그에서 사라진 커밋을 되찾고 싶다</strong><small>내 PC의 이동 기록에서 3500원을 저장했던 커밋을 찾습니다.</small></span><code>git reflog</code></a></li>
+    </ol>
+  </nav>
+<aside class="callout info"><div class="callout-body"><strong>실습 시작 → 완료 상태</strong><p>시작: 실습 1을 마친 shop-data · 변경 없는 main<br>완료: main으로 복귀 · 배송비 커밋은 연습 브랜치에만 남음</p>
+<details><summary>실습을 중간부터 다시 시작한다면?</summary><p>브랜치가 이미 있다는 메시지는 삭제하라는 뜻이 아닙니다.<br>shop-data 안에서 아래 두 명령으로 현재 브랜치·변경 파일·기존 브랜치를 먼저 확인하세요.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git branch --list</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>예상한 브랜치가 있고 작업 폴더가 깨끗하면 <code>git log -3 --oneline</code>로 마지막 완료 단계와 비교하세요.<br>이 실습을 마쳤다면 현재 브랜치는 main이고, <code>git log -1 --oneline practice/undo</code>의 결과는 <code>Revert "배송비 할인"</code>입니다.<br>reset과 revert는 한 번 실행할 때마다 대상이 달라질 수 있으니 반복 실행하지 마세요.</p></details></div></aside>
+
+  <section id="setup">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">📍</span> 준비 — shop-data에서 배송비 연습 브랜치 만들기</h2>
+    <div class="step-section"><div class="step-body">
+      <div class="callout warn"><div class="callout-body"><strong>실습 1의 STEP 7까지 마친 shop-data에서 시작하세요.</strong>
+        <p>상품에 배송비를 추가하되, main에 영향을 주지 않도록 연습 전용 브랜치에서 진행합니다.<br>
+        현재 브랜치가 main이 아니거나 미커밋 변경이 있으면 진행하지 마세요.<br>
+        파일이나 브랜치가 이미 있거나 명령이 실패하면 멈추고 상태를 확인하세요.</p></div></div>
+      <p>굵은 줄은 입력할 명령이고, 초록색 줄은 출력 예시입니다.<br>
+      경로·커밋 ID·출력 언어는 달라도 됩니다.</p>
+      <div class="code-block"><pre><span class="comment"># shop-data의 main인지 확인합니다. 파일 목록 없이 한 줄만 보여야 합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## main...origin/main</span>
+<span class="comment"># Push 목적지가 강사 저장소(HackSung)가 아닌 내 포크인지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git remote get-url --push origin</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">https://github.com/내계정/shop-data.git</span>
+<span class="comment"># main의 현 상태에서 새 작업 줄기(브랜치)를 만들고 그쪽으로 이동합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c practice/undo main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch 'practice/undo'</span>
+<span class="comment"># 다음 줄로 가기 전에 확인합니다. practice/undo가 아니면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">practice/undo</span>
+<span class="comment"># 새 브랜치에서만 fee.txt를 새로 만들어 기본 배송비를 기록합니다.</span>
+<span class="command-row"><span><span class="cmd">echo 3000 &gt; fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># ??는 Git이 아직 추적하지 않는 새 파일이라는 뜻입니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"><span class="st-red">??</span> fee.txt</span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m "기본 배송비"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/undo a111111] 기본 배송비
+ 1 file changed, 1 insertion(+)
+ create mode 100644 fee.txt</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">a111111 (HEAD -&gt; practice/undo) 기본 배송비</span></pre></div>
+      <p>로그의 괄호 안 <code>(HEAD -&gt; practice/undo)</code>는 지금 있는 브랜치와 그 브랜치가 가리키는 커밋을 알려 주는 이름표입니다.</p>
+      <p><code>fee.txt</code>에는 숫자 한 줄만 들어 있습니다.<br>
+      아래에서 <code>cat fee.txt</code>는 실제 파일을, <code>git show HEAD:fee.txt</code>는 현재 커밋에 기록된 파일을 보여 줍니다.</p>
+    </div></div>
+  </section>
+  <section id="restore">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">↩️</span> STEP 1 — add 전: 파일 수정 버리기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:17%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">1</div><div class="step-title">작업 파일만 복원</div></div><div class="step-body">
+      <p>3000원을 9000원으로 잘못 입력했지만 아직 add하지 않은 상황입니다.</p>
+      <div class="code-block"><pre><span class="comment"># 실수를 만든 뒤, Git이 실제로 무엇을 버릴지 먼저 봅니다.</span>
+<span class="command-row"><span><span class="cmd">echo 9000 &gt; fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git diff fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (차이 일부)
+-3000
++9000</span></pre></div>
+      <div class="callout warn"><div class="callout-body"><strong>9000원 수정본을 버려도 될 때만 실행하세요.</strong>
+      <p>기본 <code>restore</code>는 작업 파일을 스테이징 영역의 내용으로 덮어씁니다.</p></div></div>
+      <div class="code-block"><pre><span class="comment"># 추적 중인 배송비 파일만 복원하고 내용을 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git restore fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span></pre></div>
+    </div></div>
+  </section>
+  <section id="unstage">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">📂</span> STEP 2 — add 후: 내용은 살리고 스테이징만 취소하기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:33%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">2</div><div class="step-title">스테이징 영역에서 제외</div></div><div class="step-body">
+      <div class="code-block"><pre><span class="comment"># 배송비를 2500원으로 바꾸고 다음 커밋 대상으로 선택합니다.</span>
+<span class="command-row"><span><span class="cmd">echo 2500 &gt; fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"><span class="st-green">M</span>  fee.txt</span>
+<span class="comment"># add만 취소한 뒤 파일 내용과 상태를 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git restore --staged fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"> <span class="st-red">M</span> fee.txt</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">2500</span></pre></div>
+      <p><code>M</code>이 첫째 칸에 있으면 스테이징된 수정, 둘째 칸에 있으면 아직 스테이징하지 않은 수정입니다.<br>
+      터미널에서는 첫째 칸의 <code>M</code>이 <strong style="color:#16a34a">초록색</strong>, 둘째 칸의 <code>M</code>이 <strong style="color:#dc2626">빨간색</strong>으로 표시됩니다. 실습 1에서 본 Staged(초록)·Untracked(빨강) 색과 같은 규칙입니다.<br>
+      STEP 1과 달리 이번에는 작성한 숫자가 그대로 남습니다.</p>
+    </div></div>
+  </section>
+  <section id="amend">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">✏️</span> STEP 3 — Push 전: 마지막 커밋 고쳐 쓰기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:50%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">마지막 커밋 교체</div></div><div class="step-body">
+      <p>2500원을 커밋한 직후, 확정 배송비가 2000원이라는 것을 알았습니다.<br>
+      아직 공유하지 않은 마지막 커밋의 파일과 메시지를 함께 고쳐 봅니다.</p>
+      <div class="code-block"><pre><span class="comment"># STEP 2에서 남긴 2500원을 커밋하고 ID를 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;임시 배송비&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/undo b222222] 임시 배송비</span>
+<span class="out">… (출력 일부)</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">b222222 (HEAD -&gt; practice/undo) 임시 배송비</span>
+<span class="comment"># 정정한 내용을 add한 뒤 마지막 커밋을 교체합니다.</span>
+<span class="command-row"><span><span class="cmd">echo 2000 &gt; fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit --amend -m &quot;배송비 할인&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/undo c333333] 배송비 할인</span>
+<span class="out">… (출력 일부)</span>
+<span class="command-row"><span><span class="cmd">git log -2 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">c333333 (HEAD -&gt; practice/undo) 배송비 할인
+a111111 기본 배송비</span></pre></div>
+      <p>세 번째 커밋이 추가되지 않고 마지막 커밋의 ID와 제목이 바뀌었습니다.<br>
+      메시지만 틀렸다면 새로 add하지 말고, 다른 변경이 스테이징되지 않았는지 확인한 뒤 amend하세요.</p>
+    </div></div>
+  </section>
+  <section id="reset">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">⏪</span> STEP 4 — Push 전: reset 세 가지 비교하기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:67%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">4</div><div class="step-title">커밋 · 스테이징 · 작업 파일 비교</div></div><div class="step-body">
+      <p><code>HEAD~1</code>은 현재 커밋의 첫 번째 부모, 여기서는 기본 배송비 3000원 커밋입니다.<br>
+      각 실험은 같은 2000원 커밋에서 시작하며, 실험 브랜치만 이동하고 <code>main</code>은 그대로 둡니다.</p>
+      <h3>① soft: 커밋만 취소하고 add 상태 유지</h3>
+      <div class="code-block"><pre><span class="comment"># 실험용 브랜치를 만들고 그쪽으로 이동합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c try-soft practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;try-soft&#x27;</span>
+<span class="comment"># try-soft인지 확인합니다. 아니면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">try-soft</span>
+<span class="comment"># 이 실험 브랜치를 직전 커밋으로 되돌립니다.</span>
+<span class="command-row"><span><span class="cmd">git reset --soft HEAD~1</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"><span class="st-green">M</span>  fee.txt</span>
+<span class="comment"># 세 곳의 값을 차례로 확인합니다. 먼저 커밋(HEAD)에 기록된 값입니다.</span>
+<span class="command-row"><span><span class="cmd">git show HEAD:fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span>
+<span class="comment"># 스테이징 영역의 값</span>
+<span class="command-row"><span><span class="cmd">git show :fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">2000</span>
+<span class="comment"># 작업 파일의 값</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">2000</span></pre></div>
+      <h3>② mixed: 커밋과 add를 취소하고 파일은 유지</h3>
+      <div class="code-block"><pre><span class="comment"># 앞 실험의 변경을 그 브랜치에 다시 커밋해 작업 폴더를 깨끗하게 합니다.</span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;soft 실험 마침&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[try-soft 1a1a1a1] soft 실험 마침</span>
+<span class="out">… (출력 일부)</span>
+<span class="comment"># practice/undo에서 새로 출발해 기본 모드인 mixed를 실행합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c try-mixed practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;try-mixed&#x27;</span>
+<span class="comment"># try-mixed인지 확인합니다. 아니면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">try-mixed</span>
+<span class="comment"># 기본 모드인 mixed로 직전 커밋으로 되돌립니다.</span>
+<span class="command-row"><span><span class="cmd">git reset --mixed HEAD~1</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Unstaged changes after reset:
+M	fee.txt</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"> <span class="st-red">M</span> fee.txt</span>
+<span class="comment"># 세 곳의 값을 차례로 확인합니다. 먼저 커밋(HEAD)에 기록된 값입니다.</span>
+<span class="command-row"><span><span class="cmd">git show HEAD:fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span>
+<span class="comment"># 스테이징 영역의 값</span>
+<span class="command-row"><span><span class="cmd">git show :fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span>
+<span class="comment"># 작업 파일의 값</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">2000</span></pre></div>
+      <h3>③ hard: 커밋·스테이징·작업 파일을 모두 같은 시점으로</h3>
+      <div class="callout danger-box"><div class="callout-body"><strong>hard는 추적 파일의 미커밋 수정까지 버립니다.</strong>
+      <p>아래 블록은 이번 실습의 try-mixed 브랜치에서만 시작하세요.<br>
+      실무 저장소나 다른 작업이 있는 폴더에는 붙여넣지 마세요.</p></div></div>
+      <div class="code-block"><pre><span class="comment"># mixed 실험의 파일을 기록한 뒤 별도 hard 실험 브랜치에서만 실행합니다.</span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;mixed 실험 마침&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[try-mixed 2b2b2b2] mixed 실험 마침</span>
+<span class="out">… (출력 일부)</span>
+<span class="command-row"><span><span class="cmd">git switch -c try-hard practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;try-hard&#x27;</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## try-hard</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">c333333 (HEAD -&gt; try-hard, practice/undo) 배송비 할인</span>
+<span class="comment"># status가 위 한 줄뿐이고 커밋 제목이 정확히 ‘배송비 할인’일 때만 아래 명령을 한 번 실행하세요.</span>
+<span class="comment"># ‘기본 배송비’라면 이미 되감았습니다. reset을 건너뛰고 아래 세 곳의 값부터 확인하세요.</span>
+<span class="command-row"><span><span class="cmd">git reset --hard HEAD~1</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">HEAD is now at a111111 기본 배송비</span>
+<span class="comment"># 세 곳의 값을 차례로 확인합니다. 먼저 커밋(HEAD)에 기록된 값입니다.</span>
+<span class="command-row"><span><span class="cmd">git show HEAD:fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span>
+<span class="comment"># 스테이징 영역의 값</span>
+<span class="command-row"><span><span class="cmd">git show :fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span>
+<span class="comment"># 작업 파일의 값</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span></pre></div>
+      <p><strong>비교 결과:</strong> 세 경우 모두 실험 브랜치가 3000원 커밋으로 이동했습니다.<br>
+      차이는 2000원 수정이 스테이징 영역과 작업 파일 중 어디에 남았는지입니다.</p>
+    </div></div>
+  </section>
+  <section id="revert">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">🤝</span> STEP 5 — Push 후: 취소 커밋을 추가해 공유하기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:83%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">5</div><div class="step-title">기존 기록을 보존하는 취소</div></div><div class="step-body">
+      <p>이번에는 팀에 이미 공유한 배송비 할인을 철회합니다.<br>
+      실습 1에서 사용한 내 GitHub 포크에 <code>practice/undo</code>만 Push합니다.</p>
+      <p><strong>먼저 예측해 보세요:</strong> 공유한 할인을 revert하면 원래 할인 커밋도 그래프에서 사라질까요?</p>
+      <div class="code-block"><pre><span class="comment"># 할인 커밋이 남아 있는 practice/undo로 돌아가 처음으로 Push합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;practice/undo&#x27;</span>
+<span class="command-row"><span><span class="cmd">git push -u origin practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (출력 일부)</span>
+<span class="out"> * [new branch]      practice/undo -&gt; practice/undo</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">c333333 (HEAD -&gt; practice/undo, origin/practice/undo) 배송비 할인</span>
+<span class="comment"># 방금 공유한 할인 커밋(현재 HEAD)의 변경을 반대로 적용합니다.</span>
+<span class="command-row"><span><span class="cmd">git revert --no-edit HEAD</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/undo d444444] Revert "배송비 할인"
+ 1 file changed, 1 insertion(+), 1 deletion(-)</span>
+<span class="comment"># 취소 커밋도 공유하고 배송비를 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git push origin practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (출력 일부)</span>
+<span class="out">   c333333..d444444  practice/undo -&gt; practice/undo</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3000</span></pre></div>
+<figure class="history"><figcaption>Push 직후 · 공유한 할인 기록은 사라지지 않습니다</figcaption><ol>
+        <li><b>practice/undo · origin/practice/undo</b> 할인 취소 → 배송비 3000원</li>
+        <li>배송비 할인 → 2000원</li>
+        <li>기본 배송비 → 3000원</li>
+      </ol></figure>
+      <p>이번에는 방금 만든 커밋(<code>HEAD</code>)을 취소했습니다. 더 이전 커밋을 취소하려면 <code>git log --oneline</code>에서 그 커밋의 ID를 찾아 <code>git revert --no-edit a111111</code>처럼 <code>HEAD</code> 자리에 넣으세요.</p>
+      <div class="callout info"><div class="callout-body"><strong>Push한 뒤에는 왜 reset이 아니라 revert일까요?</strong>
+      <p>이미 GitHub에 올린 커밋을 reset으로 지우면 내 PC와 GitHub의 기록이 서로 달라져서 일반 <code>git push</code>가 거절됩니다.<br>
+      revert는 기존 기록을 지우지 않고 취소 커밋을 하나 더 쌓기 때문에, 평소처럼 <code>git push</code>로 올릴 수 있고 팀원의 기록도 꼬이지 않습니다.</p></div></div>
+    </div></div>
+  </section>
+  <section id="reflog">
+    <h2 class="section-title"><span class="icon" aria-hidden="true">🔎</span> STEP 6 — hard reset으로 놓친 커밋 되찾기</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div>
+    <div class="step-section"><div class="step-header"><div class="step-num">6</div><div class="step-title">로컬 이동 기록으로 복구</div></div><div class="step-body">
+      <p>공유한 practice/undo는 그대로 두고 복구 전용 브랜치에서만 실수를 재현합니다.</p>
+      <div class="code-block"><pre><span class="comment"># 배송비 3500원을 기록한 복구 연습용 커밋을 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c try-recovery practice/undo</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;try-recovery&#x27;</span>
+<span class="command-row"><span><span class="cmd">echo 3500 &gt; fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;배송비 재산정&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[try-recovery e555555] 배송비 재산정</span>
+<span class="out">… (출력 일부)</span></pre></div>
+      <div class="callout warn"><div class="callout-body"><strong>브랜치 이름만 확인해서는 부족합니다.</strong><p>reset을 해도 브랜치 이름은 그대로이고 작업 폴더도 깨끗해 보입니다.<br>첫 실행인지 확실하지 않다면 reset을 반복하지 말고 아래의 reflog에서 마지막 이동부터 확인하세요.</p></div></div>
+      <div class="code-block"><pre><span class="comment"># 실수로 커밋 하나를 되감는 상황을 재현합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## try-recovery</span>
+<span class="command-row"><span><span class="cmd">git log -1 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">e555555 (HEAD -&gt; try-recovery) 배송비 재산정</span>
+<span class="comment"># status가 위 한 줄뿐이고 방금 만든 ‘배송비 재산정’이 맨 위일 때만 한 번 실행하세요.</span>
+<span class="comment"># Revert "배송비 할인"이라면 되감지 말고 바로 다음 git reflog -2부터 확인하세요.</span>
+<span class="command-row"><span><span class="cmd">git reset --hard HEAD~1</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">HEAD is now at d444444 Revert "배송비 할인"</span>
+<span class="comment"># HEAD가 이동한 기록을 최근 2개만 봅니다. 첫 줄은 방금 한 reset, 둘째 줄은 그 직전 위치입니다.</span>
+<span class="command-row"><span><span class="cmd">git reflog -2</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">d444444 (HEAD -&gt; try-recovery, origin/practice/undo, practice/undo) HEAD@{0}: reset: moving to HEAD~1
+e555555 HEAD@{1}: commit: 배송비 재산정</span></pre></div>
+      <p><code>HEAD@{1}</code>은 고정된 복구 주소가 아니라 이 PC에서 HEAD가 한 번 이동하기 전의 위치입니다.<br>
+      <strong>현재 커밋이 이미 ‘배송비 재산정’이고 파일이 3500원이면 복구를 마친 것입니다. 다음 reset은 건너뛰세요.</strong><br>
+      아직 복구 전이라면 두 번째 줄이 ‘배송비 재산정’인지 확인하세요.<br>
+      순서가 다르면 아래 두 명령의 <code>'HEAD@{1}'</code> 대신 그 커밋의 실제 ID를 사용하세요(예: <code>git show e555555:fee.txt</code>).</p>
+      <div class="code-block"><pre><span class="comment"># 복구 대상 커밋의 배송비를 먼저 읽어 봅니다.</span>
+<span class="command-row"><span><span class="cmd">git show 'HEAD@{1}:fee.txt'</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3500</span></pre></div>
+      <div class="code-block"><pre><span class="comment"># 3500원을 확인한 경우에만 연습 브랜치를 복구합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## try-recovery</span>
+<span class="comment"># 위 브랜치 한 줄만 보일 때 실행하세요. 파일 목록이나 다른 이름이 보이면 중단하세요.</span>
+<span class="command-row"><span><span class="cmd">git reset --hard 'HEAD@{1}'</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">HEAD is now at e555555 배송비 재산정</span>
+<span class="command-row"><span><span class="cmd">cat fee.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">3500</span></pre></div>
+      <div class="callout success-box"><div class="callout-body"><strong>복구 성공의 기준</strong>
+      <p>‘배송비 재산정’ 커밋과 파일의 3500원이 모두 돌아왔습니다.<br>
+      reflog는 로컬의 이동 기록이며 영구 백업이 아닙니다.<br>
+      커밋하지 않고 버린 수정까지 되살려 주지는 않습니다.</p></div></div>
+    </div></div>
+  </section>
+  <section class="step-section"><div class="step-body">
+    <h2>마무리 — 다음 실습을 위해 main으로 돌아가기</h2>
+    <div class="code-block"><pre><span class="comment"># 복구한 커밋은 try-recovery에 남긴 채 원래 상품 작업으로 돌아갑니다.</span>
+<span class="command-row"><span><span class="cmd">git switch main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch 'main'
+Your branch is up to date with 'origin/main'.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## main...origin/main</span></pre></div>
+    <p>배송비 파일은 연습 브랜치에만 있으므로 main에서 보이지 않는 것이 정상입니다.</p>
+  </div></section>
+  <footer><nav class="lesson-nav" aria-label="하단 실습 이동">
+<a href="git_workshop_guide.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l-7 7 7 7 M7 12h13"/></svg><span><small>이전 실습</small><strong>실습 1 · Git 한 사이클</strong></span></a>
+<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span><small>과정 한눈에 보기</small><strong>전체 실습 지도</strong></span></a>
+<a href="git_branch_guide.html" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5l7 7-7 7 M17 12H4"/></svg><span><small>다음 실습</small><strong>실습 3 · 브랜치와 병합</strong></span></a>
+</nav>
+</footer>
+</main>
+<script>
+function copyCode(btn) {
+  return copyText(btn, btn.closest('.command-row').querySelector('.cmd').textContent, '명령 복사');
+}
+
+function copyFile(btn) {
+  const pre = btn.closest('.file-preview').querySelector('pre');
+  return copyText(btn, pre.textContent, '내용 복사');
+}
+
+async function copyText(btn, text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '✓ 복사됨';
+    btn.classList.add('copied');
+  } catch {
+    btn.textContent = '복사 실패 · 텍스트를 직접 선택하세요';
+  }
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2500);
+}
+</script>
+</body>
+</html>

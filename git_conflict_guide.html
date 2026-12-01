@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>실습 4 · 병합 충돌 해결</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --secondary: #7c3aed;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --commit1: #2563eb;
+    --commit2: #d97706;
+    --commit3: #16a34a;
+    --commit4: #dc2626;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Apple SD Gothic Neo', '맑은 고딕', sans-serif;
+    background: #f1f5f9;
+    color: var(--gray-900);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── TOP HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #6d28d9 100%);
+    color: #fff;
+    padding: 48px 32px 40px;
+    text-align: center;
+  }
+  .site-header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .site-header h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; }
+  .site-header p { font-size: 1.05rem; opacity: 0.85; max-width: 640px; margin: 0 auto; word-break: keep-all; text-wrap: balance; }
+
+  /* ── TOC ── */
+
+  /* ── LAYOUT ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── STEP SECTION ── */
+  .step-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--gray-100);
+    background: var(--gray-50);
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); }
+  .step-subtitle { font-size: 0.85rem; color: var(--gray-500); margin-top: 2px; }
+  .step-body { padding: 24px 28px; }
+
+  /* ── COMMIT STEPS (colored) ── */
+  .commit-section { border-radius: 14px; overflow: hidden; margin-bottom: 32px; }
+  .commit-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 28px; color: #fff;
+  }
+  .commit-num {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .c1-header { background: var(--commit1); }
+  .c2-header { background: var(--commit2); }
+  .c3-header { background: var(--commit3); }
+  .c4-header { background: var(--commit4); }
+
+  .commit-body {
+    background: #fff;
+    border: 2px solid;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 24px 28px;
+  }
+  .c1-body { border-color: var(--commit1); box-shadow: 0 2px 10px rgba(37,99,235,0.08); }
+  .c2-body { border-color: var(--commit2); box-shadow: 0 2px 10px rgba(217,119,6,0.08); }
+  .c3-body { border-color: var(--commit3); box-shadow: 0 2px 10px rgba(22,163,74,0.08); }
+  .c4-body { border-color: var(--commit4); box-shadow: 0 2px 10px rgba(220,38,38,0.08); }
+
+  /* ── OS TAB ── */
+  .os-tabs { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--gray-200); margin-bottom: 16px; }
+  .os-tab {
+    flex: 1; padding: 10px 0; text-align: center; cursor: pointer;
+    font-weight: 600; font-size: 0.9rem; border: none; background: var(--gray-100); color: var(--gray-500);
+    transition: all 0.2s;
+  }
+  .os-tab.active { background: var(--primary); color: #fff; }
+  .os-content { display: none; }
+  .os-content.active { display: block; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    position: relative;
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    color: #e2e8f0;
+    font-family: 'Consolas', 'D2Coding', 'Courier New', monospace;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-block .cmd { color: #93c5fd; font-weight: 700; }
+  .code-block .comment { color: #6b7280; font-style: italic; }
+  .code-block .out { color: #86efac; }
+  .code-block .path { color: #fde68a; }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #94a3b8; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 5px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .copy-btn.copied { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .file-preview-header .copy-btn { position: static; margin-left: auto; background: #334155; color: #fff; }
+  .file-preview-header .copy-btn.copied { background: #166534; }
+
+  /* ── FILE CONTENT PREVIEW ── */
+  .file-preview {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .file-preview-header {
+    background: var(--gray-200);
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-preview pre {
+    padding: 14px 16px;
+    font-family: 'Consolas', 'D2Coding', monospace;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+  .added { background: #bbf7d0; color: #15803d; }
+  .file-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex; gap: 12px; border-radius: 8px; padding: 14px 16px; margin: 12px 0;
+  }
+  .callout-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-body > strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+  .callout-body p, .callout-body ul { font-size: 0.88rem; }
+  .callout-body ul { padding-left: 18px; }
+  .callout-body li { margin: 3px 0; }
+  .info { background: var(--primary-light); border-left: 3px solid var(--primary); }
+  .info .callout-icon { color: var(--primary); }
+  .info strong { color: var(--primary); }
+  .warn { background: var(--warning-light); border-left: 3px solid var(--warning); }
+  .warn .callout-icon { color: var(--warning); }
+  .warn strong { color: var(--warning); }
+  .success-box { background: var(--success-light); border-left: 3px solid var(--success); }
+  .success-box .callout-icon { color: var(--success); }
+  .success-box strong { color: var(--success); }
+  .danger-box { background: var(--danger-light); border-left: 3px solid var(--danger); }
+  .danger-box .callout-icon { color: var(--danger); }
+  .danger-box strong { color: var(--danger); }
+
+  /* ── STEP BULLETS ── */
+  .steps-list { list-style: none; padding: 0; }
+  .steps-list li {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .steps-list li:last-child { border-bottom: none; }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── SNAPSHOT TABLE ── */
+  .snapshot-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+    gap: 6px;
+    font-size: 0.78rem;
+    margin: 16px 0;
+  }
+  .sg-header {
+    text-align: center; font-weight: 700; padding: 8px 4px; border-radius: 6px; color: #fff;
+  }
+  .sg-h0 { background: var(--gray-500); }
+  .sg-h1 { background: var(--commit1); }
+  .sg-h2 { background: var(--commit2); }
+  .sg-h3 { background: var(--commit3); }
+  .sg-h4 { background: var(--commit4); }
+  .sg-cell {
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 6px; padding: 8px 8px; text-align: center;
+    font-family: monospace; font-size: 0.75rem; color: var(--gray-700);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sg-label { background: var(--gray-100); font-weight: 700; color: var(--gray-700); font-family: sans-serif; }
+  .sg-new { background: #fef9c3; border-color: #fde68a; color: #92400e; }
+  .sg-link { background: var(--gray-100); color: var(--gray-500); font-style: italic; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    background: var(--gray-50); border-radius: 10px; padding: 16px 20px; margin: 12px 0;
+  }
+  .flow-box {
+    background: #fff; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600; color: var(--gray-700);
+    text-align: center;
+  }
+  .flow-box.highlight { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .flow-arrow { color: var(--gray-400); font-size: 1.1rem; font-weight: 300; }
+  .route-map { overflow-x: auto; margin: 16px 0; }
+  .route-map svg { display: block; width: 100%; min-width: 470px; height: auto; }
+  .route-map text { text-anchor: middle; fill: #1e293b; font-size: 16px; }
+  .route-map .place { fill: white; font-weight: 700; }
+  .route-map figcaption { margin-top: 10px; }
+  .history { margin: 16px 0; padding: 14px 18px; border: 1px solid var(--gray-200); border-radius: 8px; }
+  .history figcaption { font-weight: 700; }
+  .history ol { list-style: none; padding: 0; margin: 8px 0 0; }
+  .history li { position: relative; margin: 0; padding: 6px 0 6px 36px; }
+  .history li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 19px; height: 100%; border-left: 2px solid #64748b; }
+  .history li::after { content: ''; position: absolute; box-sizing: border-box; left: 2px; top: 8px; width: 22px; height: 22px; border: 2px solid #475569; border-radius: 50%; background: white; }
+  .history li:first-child::after { background: #fde68a; border-color: #92400e; }
+  .history b { display: inline-block; font-size: .8rem; color: #14532d; background: #dcfce7; padding: 0 6px; border-radius: 4px; }
+  .command-row { display: inline-grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; vertical-align: top; }
+  .line-copy { position: static; white-space: nowrap; }
+  .snapshot-grid { overflow-x: auto; }
+
+  /* ── CHECK LIST ── */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--gray-100); font-size: 0.9rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border: 2px solid var(--gray-300); border-radius: 4px;
+    flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .check-box:hover { border-color: var(--primary); }
+  .check-box.checked { background: var(--success); border-color: var(--success); }
+  .check-box.checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+  .checklist label { cursor: pointer; }
+
+  /* ── INLINE CODE ── */
+  code {
+    background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 1px 6px; font-family: 'Consolas', 'D2Coding', monospace; font-size: 0.85em;
+    color: #be185d;
+  }
+
+  /* ── SECTION DIVIDER ── */
+  .section-title {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.5rem; font-weight: 800; color: var(--gray-900);
+    margin: 44px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .section-title .icon { font-size: 1.6rem; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap { background: var(--gray-100); border-radius: 20px; height: 8px; margin: 8px 0 20px; }
+  .progress-bar { height: 8px; border-radius: 20px; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+  h3 { font-size: 1rem; font-weight: 700; color: var(--gray-800); margin: 18px 0 8px; }
+  h4 { font-size: 0.92rem; font-weight: 700; color: var(--gray-700); margin: 14px 0 6px; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  strong { font-weight: 700; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 32px; color: var(--gray-500); font-size: 0.85rem;
+    border-top: 1px solid var(--gray-200); background: #fff; margin-top: 40px;
+  }
+  .lesson-nav { margin: 32px 0 16px; padding: 16px; background: #e8eef8; border-radius: 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,165px),1fr)); gap: 10px; }
+  .lesson-nav a { display: flex; gap: 12px; align-items: center; padding: 14px; min-height: 70px; color: #172f57; background: #fff; border: 1px solid #96a9c5; border-radius: 10px; text-decoration: none; line-height: 1.4; }
+  .lesson-nav a.primary { color: white; background: #2347a0; border-color: #2347a0; }
+  .lesson-nav a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .lesson-nav a:focus-visible { outline: 3px solid #925000; outline-offset: 3px; }
+  .lesson-nav svg { width: 34px; height: 34px; padding: 7px; flex: none; background: #e7eefb; color: #2347a0; border-radius: 9px; }
+  .lesson-nav .primary svg { color: #fff; background: #385cb3; }
+  .lesson-nav small, .lesson-nav strong { display: block; }
+  .lesson-nav small { font-size: .79rem; }
+  .lesson-nav strong { font-size: 1rem; }
+  @media (max-width: 580px) { .lesson-nav { grid-template-columns: 1fr; } }
+  .code-block .st-green { color: #4ade80; font-weight: 700; }
+  .code-block .st-red { color: #f87171; font-weight: 700; }
+</style></head><body>
+<header class="site-header"><div class="badge">🎓 실습 4 · 병합 충돌 해결</div><h1>배송 안내의 같은 줄을 다르게 고쳤다면?</h1><p>실습 3의 shop-data에서 시작합니다. 두 연습 브랜치만 사용하므로 main과 GitHub의 파일은 바뀌지 않습니다.</p></header>
+<main class="container"><aside class="callout info"><div class="callout-body"><strong>실습 시작 → 완료 상태</strong><p>시작: 실습 3의 main · shipping.txt 있음 · 미커밋 변경 없음<br>완료: practice/dispatch · 충돌이 해결된 병합 커밋 · 파일 목록 없음<br><strong>흐름:</strong> 출발점 확인 → 같은 줄을 다르게 수정 → 병합해 충돌 읽기 → 합의 문구로 병합 커밋</p>
+<details><summary>실습을 중간부터 다시 시작한다면?</summary><p>브랜치가 이미 있다는 메시지는 삭제하라는 뜻이 아닙니다.<br>shop-data 안에서 아래 두 명령으로 현재 브랜치·변경 파일·기존 브랜치를 먼저 확인하세요.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git branch --list</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>예상한 브랜치가 있고 작업 폴더가 깨끗하면 <code>git log -3 --oneline</code>로 마지막 완료 단계와 비교하세요.<br>이 실습을 마쳤다면 현재 브랜치는 <code>practice/dispatch</code>이고, 로그 맨 위는 <code>두 팀의 배송 안내 합의</code>입니다.<br>ahead 숫자보다 브랜치 이름과 변경 파일 목록을 확인하세요. 병합 중이면 처음부터 다시 하지 말고 STEP 3의 충돌 상태와 비교하세요.</p></details></div></aside>
+
+<div class="callout info"><div class="callout-body"><strong>터미널 예시 읽는 법</strong><p>터미널에서는 굵은 명령만 입력하세요.<br>초록색 줄은 출력 예시이며, 커밋 ID와 출력 언어는 달라도 됩니다.</p></div></div>
+<section id="step-1"><h2 class="section-title"><span class="icon" aria-hidden="true">📍</span> STEP 1 — 두 작업자의 출발점 확인</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:25%"></div></div>
+<div class="step-section"><div class="step-header"><div class="step-num">1</div><div class="step-title">작업 브랜치와 배송 안내 확인</div></div><div class="step-body">
+<p>Git Bash 또는 macOS 터미널에서 실습 3의 <code>shop-data</code> 폴더를 여세요.<br>현재 브랜치가 main이고 미커밋 변경이 없을 때만 계속하세요.</p>
+<div class="code-block"><pre><span class="comment"># 현재 브랜치와 작업 폴더를 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## main...origin/main [ahead 2]</span>
+<span class="comment"># 두 작업자가 함께 출발할 배송 문구를 읽습니다.</span>
+<span class="command-row"><span><span class="cmd">cat shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">배송 안내: 결제 후 2영업일 이내에 출고합니다.</span></pre></div>
+<p>앞선 커밋 수에 따라 ahead 숫자는 달라도 됩니다.<br>파일이 없다면 <a href="git_branch_guide.html">실습 3</a>의 병합부터 마치세요.</p>
+</div></div></section>
+<section id="step-2"><h2 class="section-title"><span class="icon" aria-hidden="true">🌿</span> STEP 2 — 같은 줄에 서로 다른 정책 기록하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:50%"></div></div>
+<div class="step-section"><div class="step-header"><div class="step-num">2</div><div class="step-title">운영팀과 물류팀의 변경 기록</div></div><div class="step-body">
+<p>운영팀은 당일 출고를 약속하고, 물류팀은 창고 확인 후 2영업일 이내 출고를 약속합니다.<br>각 팀의 작업을 같은 main 커밋에서 따로 시작합니다.</p>
+<div class="code-block"><pre><span class="comment"># 운영팀 브랜치를 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c practice/dispatch main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;practice/dispatch&#x27;</span>
+<span class="comment"># 다음 줄로 가기 전에 확인합니다. practice/dispatch가 아니면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">practice/dispatch</span>
+<span class="comment"># 배송 파일의 기존 한 줄을 운영팀 문구로 바꿉니다.</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;배송 안내: 결제 당일 출고합니다.&#x27; &gt; shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 변경을 커밋합니다.</span>
+<span class="command-row"><span><span class="cmd">git commit -am &quot;운영팀: 당일 출고&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/dispatch a111111] 운영팀: 당일 출고</span>
+<span class="out"> 1 file changed, 1 insertion(+), 1 deletion(-)</span>
+<span class="comment"># 운영팀 커밋이 아닌 원래 main에서 물류팀 브랜치를 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c practice/warehouse main</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch &#x27;practice/warehouse&#x27;</span>
+<span class="comment"># 다음 줄로 가기 전에 확인합니다. practice/warehouse가 아니면 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">practice/warehouse</span>
+<span class="comment"># 같은 줄을 물류팀 문구로 교체합니다.</span>
+<span class="command-row"><span><span class="cmd">echo &#x27;배송 안내: 창고 확인 후 2영업일 이내에 출고합니다.&#x27; &gt; shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 물류팀 변경도 커밋합니다.</span>
+<span class="command-row"><span><span class="cmd">git commit -am &quot;물류팀: 창고 확인 후 출고&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/warehouse b222222] 물류팀: 창고 확인 후 출고</span>
+<span class="out"> 1 file changed, 1 insertion(+), 1 deletion(-)</span></pre></div>
+<div class="callout warn"><div class="callout-body"><strong>“already exists”가 나왔다면</strong><p>그 아래 줄은 실행하지 마세요. 브랜치를 만들지 못하면 지금 있던 브랜치(보통 main)에 문구가 커밋됩니다.<br>이미 만든 브랜치이므로 <code>git log --oneline -3 practice/dispatch</code>로 운영팀 커밋이 있는지 먼저 확인하세요.</p></div></div>
+<figure class="history">
+  <figcaption>병합 전 · 같은 main에서 두 팀의 커밋이 갈라졌습니다</figcaption>
+  <svg viewBox="0 0 480 140" style="display:block;width:100%;max-width:560px" role="img" aria-label="main의 공통 커밋에서 운영팀 a111111과 물류팀 b222222가 갈라졌습니다. 현재 HEAD는 물류팀 브랜치입니다.">
+    <path d="M100 58L240 104L380 58" fill="none" stroke="#64748b" stroke-width="3"/>
+    <g stroke="#334155" stroke-width="2"><circle cx="100" cy="58" r="11" fill="#bfdbfe"/><circle cx="380" cy="58" r="11" fill="#fde68a"/><circle cx="240" cy="104" r="11" fill="white"/></g>
+    <g text-anchor="middle" fill="#172033"><text x="100" y="18">practice/dispatch</text><text x="100" y="38">운영팀 · a111111</text><text x="380" y="18">HEAD → practice/warehouse</text><text x="380" y="38">물류팀 · b222222</text><text x="240" y="136">main · 공통 출발점</text></g>
+  </svg>
+</figure>
+</div></div></section>
+<section id="step-3"><h2 class="section-title"><span class="icon" aria-hidden="true">🔎</span> STEP 3 — 병합하고 충돌 표시 읽기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:75%"></div></div>
+<div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">충돌한 두 문구 비교</div></div><div class="step-body">
+<div class="code-block"><pre><span class="comment"># 결과를 받을 운영팀 브랜치로 돌아갑니다.</span>
+<span class="command-row"><span><span class="cmd">git switch practice/dispatch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to branch &#x27;practice/dispatch&#x27;</span>
+<span class="comment"># 먼저 예측해 보세요: 양쪽이 같은 줄을 고쳤습니다. 충돌이 나는 순간 그래프에 새 커밋이 생길까요?</span>
+<span class="comment"># 물류팀 변경을 합칩니다. 이번에는 실패 메시지가 예상한 결과입니다.</span>
+<span class="command-row"><span><span class="cmd">git merge practice/warehouse</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Auto-merging shipping.txt</span>
+<span class="out">CONFLICT (content): Merge conflict in shipping.txt</span>
+<span class="out">Automatic merge failed; fix conflicts and then commit the result.</span>
+<span class="comment"># UU는 두 쪽 모두 이 파일을 수정했고 아직 해결하지 않았다는 뜻입니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out"><span class="st-red">UU</span> shipping.txt</span>
+<span class="comment"># 두 쪽의 문구가 작업 파일에 어떻게 표시됐는지 봅니다.</span>
+<span class="command-row"><span><span class="cmd">cat shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>
+<span class="out">배송 안내: 결제 당일 출고합니다.</span>
+<span class="out">=======</span>
+<span class="out">배송 안내: 창고 확인 후 2영업일 이내에 출고합니다.</span>
+<span class="out">&gt;&gt;&gt;&gt;&gt;&gt;&gt; practice/warehouse</span></pre></div>
+<p>위쪽 HEAD는 현재 브랜치인 운영팀 문구이고, 구분선 아래쪽은 가져오려는 물류팀 문구입니다.<br>Git은 어느 약속이 맞는지 판단할 수 없으므로 사람이 최종 문구를 결정해야 합니다.</p>
+<p><strong>지금 그래프에 새 원이 없는 이유:</strong> HEAD는 운영팀 커밋으로 옮겨 왔지만, 충돌은 작업 파일에 표시됐을 뿐 아직 병합 커밋은 없습니다.</p>
+<details><summary>선택: 해결하지 않고 병합 전으로 돌아가려면?</summary>
+<div class="code-block"><pre><span class="comment"># 병합 커밋을 만들기 전에만 실행합니다.</span>
+<span class="command-row"><span><span class="cmd">git merge --abort</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 처음처럼 운영팀 문구만 남았는지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">cat shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">배송 안내: 결제 당일 출고합니다.</span>
+<span class="comment"># 다음 단계로 진행하려면 다시 병합해 같은 충돌을 만듭니다.</span>
+<span class="command-row"><span><span class="cmd">git merge practice/warehouse</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">CONFLICT (content): Merge conflict in shipping.txt</span></pre></div></details>
+</div></div></section>
+<section id="step-4"><h2 class="section-title"><span class="icon" aria-hidden="true">🤝</span> STEP 4 — 최종 문구를 선택하고 병합 마치기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div>
+<div class="step-section"><div class="step-header"><div class="step-num">4</div><div class="step-title">합의한 문구로 병합 커밋 생성</div></div><div class="step-body">
+<p>두 팀이 “재고 확인 후 2영업일 이내 출고”로 합의했습니다.<br>편집기에서 <code>shipping.txt</code>의 충돌 표시와 두 후보 문구를 모두 지우고 아래 한 줄만 저장하세요.</p>
+<div class="file-preview"><div class="file-preview-header">shipping.txt<button type="button" class="copy-btn" onclick="copyFile(this)">내용 복사</button></div><pre>배송 안내: 재고 확인 후 2영업일 이내에 출고합니다.</pre></div>
+<div class="code-block"><pre><span class="comment"># 이 파일의 충돌을 해결했다고 Git에 알립니다.</span>
+<span class="command-row"><span><span class="cmd">git add shipping.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 표시가 남았는지 검사합니다. 아무 출력도 없어야 합니다. 출력이 나오면 커밋하지 마세요.</span>
+<span class="command-row"><span><span class="cmd">git diff --cached --check</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 사람이 결정한 결과로 병합을 끝냅니다.</span>
+<span class="command-row"><span><span class="cmd">git commit -m &quot;두 팀의 배송 안내 합의&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[practice/dispatch c333333] 두 팀의 배송 안내 합의</span>
+<span class="comment"># 병합 커밋과 두 팀의 커밋을 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git log --graph --oneline -3</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">*   c333333 (HEAD -&gt; practice/dispatch) 두 팀의 배송 안내 합의</span>
+<span class="out">|\</span>
+<span class="out">| * b222222 (practice/warehouse) 물류팀: 창고 확인 후 출고</span>
+<span class="out">* | a111111 운영팀: 당일 출고</span>
+<span class="out">|/</span>
+<span class="comment"># 충돌 파일이 더는 없고 현재 브랜치가 유지됐는지 확인합니다.</span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## practice/dispatch</span></pre></div>
+<p><strong>검사에서 <code>leftover conflict marker</code>가 나왔다면</strong> 커밋하지 말고 편집기에서 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> 줄을 지운 뒤 <code>git add shipping.txt</code>부터 다시 하세요.</p>
+<figure class="history">
+  <figcaption>해결 후 · 합의한 커밋에서 두 부모로 선이 이어집니다</figcaption>
+  <svg viewBox="0 0 480 192" style="display:block;width:100%;max-width:560px" role="img" aria-label="운영팀의 새 병합 커밋 c333333은 운영팀 a111111과 물류팀 b222222를 부모로 가집니다. main은 공통 출발점에 그대로 있습니다.">
+    <path d="M240 57L100 105L240 157L380 105Z" fill="none" stroke="#64748b" stroke-width="3"/>
+    <g stroke="#334155" stroke-width="2"><circle cx="240" cy="57" r="11" fill="#fde68a"/><circle cx="100" cy="105" r="11" fill="#bfdbfe"/><circle cx="380" cy="105" r="11" fill="#bfdbfe"/><circle cx="240" cy="157" r="11" fill="white"/></g>
+    <g text-anchor="middle" fill="#172033"><text x="240" y="17">HEAD → practice/dispatch</text><text x="240" y="38">합의 · c333333</text><text x="94" y="82">운영팀 · a111111</text><text x="389" y="82">물류팀 · b222222</text><text x="403" y="134">practice/warehouse</text><text x="240" y="188">main · 공통 출발점</text></g>
+  </svg>
+</figure>
+<p><strong>완료 기준:</strong> 합의한 문구가 파일에 남고, 병합 커밋에는 두 부모가 있습니다.<br>다음 실습은 지금의 <code>practice/dispatch</code>에서 이어집니다.</p>
+</div></div></section>
+<footer><nav class="lesson-nav" aria-label="하단 실습 이동">
+<a href="git_branch_guide.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l-7 7 7 7 M7 12h13"/></svg><span><small>이전 실습</small><strong>실습 3 · 브랜치와 병합</strong></span></a>
+<a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span><small>과정 한눈에 보기</small><strong>전체 실습 지도</strong></span></a>
+<a href="git_pr_review_guide.html" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5l7 7-7 7 M17 12H4"/></svg><span><small>다음 실습</small><strong>실습 5 · PR 리뷰와 수정 반영</strong></span></a>
+</nav>
+</footer></main>
+<script>
+function copyCode(btn) {
+  return copyText(btn, btn.closest('.command-row').querySelector('.cmd').textContent, '명령 복사');
+}
+
+function copyFile(btn) {
+  const pre = btn.closest('.file-preview').querySelector('pre');
+  return copyText(btn, pre.textContent, '내용 복사');
+}
+
+async function copyText(btn, text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '✓ 복사됨';
+    btn.classList.add('copied');
+  } catch {
+    btn.textContent = '복사 실패 · 텍스트를 직접 선택하세요';
+  }
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2500);
+}
+</script></body></html>
