@@ -384,9 +384,9 @@
     <ol class="undo-map">
       <li><a href="#tag"><span class="step-dot">1</span><span><strong>tag · 배포한 버전을 다시 찾고 싶다</strong><small>배포한 시점의 커밋에 움직이지 않는 이름표를 붙입니다.</small></span><code>git tag</code></a></li>
       <li><a href="#stash"><span class="step-dot">2</span><span><strong>stash · 작업 중인 문구를 잠시 치워 두고 싶다</strong><small>미완성 교환 안내를 커밋하지 않고 보관했다가 다시 꺼냅니다.</small></span><code>git stash</code></a></li>
-      <li><a href="#pick"><span class="step-dot">3</span><span><strong>cherry-pick · 다른 브랜치의 커밋 하나만 가져오고 싶다</strong><small>팀 브랜치의 초안은 두고 문의처 커밋만 가져옵니다.</small></span><code>git cherry-pick</code></a></li>
+      <li><a href="#pick"><span class="step-dot">3</span><span><strong>cherry-pick · 다른 브랜치에서 필요한 커밋을 고르고 싶다</strong><small>문의처 하나로 시작해 여러 해시, 연속 범위, 충돌 시 계속·취소를 비교합니다.</small></span><code>git cherry-pick</code></a></li>
       <li><a href="#rm"><span class="step-dot">4</span><span><strong>rm · 폐기한 행사 파일의 삭제를 기록하고 싶다</strong><small>파일을 지우고, 그 삭제를 커밋으로 남깁니다.</small></span><code>git rm</code></a></li>
-      <li><a href="#patch"><span class="step-dot">5</span><span><strong>patch · 커밋하지 않은 변경을 파일로 전달하고 싶다</strong><small>바뀐 줄을 패치 파일로 만들어 다른 작업 파일에 적용합니다.</small></span><code>git diff · git apply</code></a></li>
+      <li><a href="#patch"><span class="step-dot">5</span><span><strong>patch · 동료의 커밋 하나를 파일로 받고 싶다</strong><small>같은 패치를 작업 파일에만 적용할 때와 커밋으로 받을 때를 비교합니다.</small></span><code>format-patch · apply · am</code></a></li>
     </ol>
   </nav>
 <aside class="callout info"><div class="callout-body"><strong>실습 시작 → 완료 상태</strong><p>시작: 실습 1 이후의 shop-data · 미커밋 변경 없음<br>완료: 선택 항목을 마치고 main으로 복귀 · 연습 결과는 로컬에 남음</p>
@@ -457,57 +457,136 @@
 <span class="out">[bonus/tools 4d4d4d4] 교환 안내 추가</span>
 <span class="out">… (출력 일부)</span></pre></div></div></div></section>
 <section id="pick">
-<h2 class="section-title"><span class="icon">🍒</span> STEP 3 — cherry-pick · 필요한 변경 하나만 가져오기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:60%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">팀 브랜치의 초안은 제외하고 연락처만 반영</div></div><div class="step-body">
-<div class="code-block"><pre><span class="comment"># 임시 팀 브랜치에 서로 다른 파일로 두 커밋을 만듭니다.</span>
+<h2 class="section-title"><span class="icon">🍒</span> STEP 3 — cherry-pick · 필요한 커밋 골라 가져오기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:60%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">3</div><div class="step-title">반품 주소와 문의처는 확정됐지만 중간의 행사 안내는 초안입니다.</div></div><div class="step-body">
+<p>운영 브랜치에는 우선 문의처 하나만 반영합니다.<br>
+선택 실습에서는 별도 브랜치에서 초안을 건너뛰거나 포함해 보고, 충돌이 나면 취소하거나 해결합니다.</p>
+<h3>준비 — 팀 브랜치에 A → B → C 만들기</h3>
+<p><a href="#setup">공통 준비</a>를 마친 뒤 <code>shop-data</code>에서 시작하세요.<br>
+세 커밋은 각각 다른 파일을 만들므로 중간 커밋을 빼도 나머지 변경을 적용할 수 있습니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## bonus/tools</span>
+<span class="comment"># 위 한 줄만 보일 때 시작하세요. 브랜치 생성에 실패하면 다음 줄로 넘어가지 마세요.</span>
 <span class="command-row"><span><span class="cmd">git switch -c bonus/source bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out">Switched to a new branch &#x27;bonus/source&#x27;</span></pre></div>
 <details><summary><strong>“already exists”가 나왔나요? · 만든 커밋부터 확인하기</strong></summary>
-<p>브랜치가 있다는 뜻이지 두 커밋이 모두 있다는 뜻은 아닙니다. 아래 두 명령은 파일을 바꾸지 않습니다.</p>
+<p>브랜치가 있다는 뜻이지 준비를 마쳤다는 뜻은 아닙니다.<br>아래 두 명령은 파일을 바꾸지 않습니다.</p>
 <div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="command-row"><span><span class="cmd">git log --oneline bonus/tools..bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
-<p>status에 파일이 보이거나 진행 중인 cherry-pick이 있으면 덮어쓰지 말고 <code>git status</code>를 강사와 확인하세요.<br>작업 폴더가 깨끗하면 기존 소스 브랜치로 이동한 뒤, 방금 본 로그에 따라 이어 갑니다.</p>
+<p>충돌 처리 중이면 브랜치를 바꾸지 말고 아래의 충돌 실습에서 이어 가세요.<br>
+다른 미커밋 파일이 있다면 덮어쓰지 말고 강사와 확인하세요.<br>
+작업 폴더가 깨끗하고 아래 로그와 일치하면 기존 소스 브랜치로 이동하세요.</p>
 <div class="code-block"><pre><span class="command-row"><span><span class="cmd">git switch bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
-<ul><li><strong>로그가 비었음:</strong> 소스에만 있는 커밋이 없습니다. 아래의 초안 파일부터 만드세요.</li>
-<li><strong>‘행사 초안’ 한 줄:</strong> 초안은 건너뛰고 <code>contact.txt</code>를 만드는 줄부터 진행하세요.</li>
-<li><strong>위에서부터 ‘문의처 추가’, ‘행사 초안’ 두 줄:</strong> 두 파일을 다시 만들지 말고 아래의 <code>git log -2 --oneline</code>부터 진행하세요.</li></ul>
+<ul><li><strong>로그가 비었음:</strong> A부터 시작하세요.</li>
+<li><strong>‘반품 주소 추가’ 한 줄:</strong> B부터 시작하세요.</li>
+<li><strong>위에서부터 ‘행사 초안’, ‘반품 주소 추가’:</strong> C부터 시작하세요.</li>
+<li><strong>위에서부터 ‘문의처 추가’, ‘행사 초안’, ‘반품 주소 추가’:</strong> 파일을 다시 만들지 말고 세 해시 확인부터 이어 가세요.</li></ul>
 <p>그 밖의 결과라면 마지막 커밋을 추측해서 가져오지 말고 멈추세요.</p></details>
 <div class="code-block"><pre><span class="comment"># 새로 시작하는 경우: bonus/source인지 확인한 뒤 파일을 만듭니다.</span>
 <span class="command-row"><span><span class="cmd">git branch --show-current</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out">bonus/source</span>
+<span class="comment"># A · 확정된 반품 주소</span>
+<span class="command-row"><span><span class="cmd">echo '반품 주소: 물류센터' &gt; bonus-tools/returns.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/returns.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m "반품 주소 추가"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/source a111111] 반품 주소 추가</span>
+<span class="comment"># B · 미확정 행사 초안</span>
 <span class="command-row"><span><span class="cmd">echo &#x27;미확정 행사&#x27; &gt; bonus-tools/draft.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="command-row"><span><span class="cmd">git add bonus-tools/draft.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="command-row"><span><span class="cmd">git commit -m &quot;행사 초안&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out">[bonus/source a111111] 행사 초안</span>
+<span class="out">[bonus/source b222222] 행사 초안</span>
 <span class="out">… (출력 일부)</span>
+<span class="comment"># C · 확정된 문의처</span>
 <span class="command-row"><span><span class="cmd">echo &#x27;문의: 고객센터&#x27; &gt; bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="command-row"><span><span class="cmd">git add bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="command-row"><span><span class="cmd">git commit -m &quot;문의처 추가&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out">[bonus/source b222222] 문의처 추가</span>
-<span class="out">… (출력 일부)</span>
-<span class="comment"># 가져올 커밋이 맨 위의 문의처 커밋인지 확인합니다.</span>
-<span class="command-row"><span><span class="cmd">git log -2 --oneline</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out">b222222 (HEAD -&gt; bonus/source) 문의처 추가</span>
-<span class="out">a111111 행사 초안</span>
-<span class="comment"># ‘문의처 추가’가 맨 위이고 그 직전이 ‘행사 초안’일 때만 받는 브랜치로 돌아갑니다.</span>
+<span class="out">[bonus/source c333333] 문의처 추가</span></pre></div>
+<h3>세 해시 확인 — 예시 번호 대신 내 커밋 사용하기</h3>
+<p>아래 로그를 오래된 순서로 읽고 제목이 A, B, C와 일치하는지 확인하세요.<br>
+예시 해시를 복사하는 대신, 같은 터미널에서 실제 해시를 변수에 담아 사용합니다.<br>
+터미널을 새로 열었다면 저장소로 돌아와 이 블록부터 다시 실행하세요.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git log --reverse --oneline bonus/source~3..bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">a111111 반품 주소 추가
+b222222 행사 초안
+c333333 문의처 추가</span>
+<span class="comment"># ~2는 C에서 부모를 두 번 따라간 A입니다. 두 대입 명령은 출력이 없습니다.</span>
+<span class="command-row"><span><span class="cmd">A=$(git rev-parse --short bonus/source~2)</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">C=$(git rev-parse --short bonus/source)</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<h3>기본 — 해시 하나로 문의처(C)만 가져오기</h3>
+<div class="code-block"><pre><span class="comment"># cherry-pick은 현재 브랜치에 적용하므로 받는 쪽으로 먼저 이동합니다.</span>
 <span class="command-row"><span><span class="cmd">git switch bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out">Switched to branch &#x27;bonus/tools&#x27;</span>
 <span class="comment"># 받는 쪽에서 문의처를 이미 반영했는지 확인합니다. 처음이면 출력이 없습니다.</span>
 <span class="command-row"><span><span class="cmd">git log -1 --oneline bonus/tools -- bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="comment"># ‘문의처 추가’가 나오면 이미 반영했습니다. cherry-pick을 건너뛰고 git ls-files로 확인하세요.</span>
 <span class="comment"># 출력이 없고 현재 브랜치가 bonus/tools일 때만 문의처 변경을 가져옵니다. 다른 기록이면 멈추세요.</span>
-<span class="command-row"><span><span class="cmd">git cherry-pick bonus/source</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out">[bonus/tools c333333] 문의처 추가</span>
+<span class="command-row"><span><span class="cmd">git cherry-pick "$C"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/tools d444444] 문의처 추가</span>
 <span class="out">… (출력 일부)</span>
-<span class="comment"># 두 파일을 조회해도 문의처만 출력됩니다.</span>
-<span class="command-row"><span><span class="cmd">git ls-files bonus-tools/draft.txt bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 세 파일 중 문의처만 있습니다.</span>
+<span class="command-row"><span><span class="cmd">git ls-files bonus-tools/returns.txt bonus-tools/draft.txt bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out">bonus-tools/contact.txt</span></pre></div>
 <figure class="history"><figcaption>cherry-pick 직후 · 같은 문의처 변경, 서로 다른 커밋</figcaption>
-<svg viewBox="0 0 480 185" style="display:block;width:100%;max-width:600px" role="img" aria-label="공통 출발점에서 왼쪽 bonus/source에는 행사 초안과 문의처가 차례로 쌓였습니다. 오른쪽 bonus/tools에는 행사 초안 없이 새 문의처 커밋만 생겼습니다.">
-  <path d="M92 48V100L240 155L385 48" fill="none" stroke="#64748b" stroke-width="3"/>
-  <g stroke="#334155" stroke-width="2"><circle cx="92" cy="48" r="11" fill="#bfdbfe"/><circle cx="92" cy="100" r="11" fill="white"/><circle cx="240" cy="155" r="11" fill="white"/><circle cx="385" cy="48" r="11" fill="#fde68a"/></g>
-  <g fill="#172033" text-anchor="middle" font-size="15"><text x="92" y="21">bonus/source</text><text x="381" y="21">HEAD → bonus/tools</text><text x="172" y="53">문의처 · b222222</text><text x="172" y="105">초안 · a111111</text><text x="377" y="85">문의처 · c333333</text><text x="240" y="182">공통 출발점</text></g>
+<svg viewBox="0 0 480 215" style="display:block;width:100%;max-width:600px" role="img" aria-label="같은 출발점에서 bonus/source에는 반품 주소 A, 행사 초안 B, 문의처 C가 쌓이고 bonus/tools에는 문의처 변경만 새 커밋으로 기록됩니다.">
+  <path d="M92 48V138L240 181L385 48" fill="none" stroke="#64748b" stroke-width="3"/>
+  <g stroke="#334155" stroke-width="2"><circle cx="92" cy="48" r="11" fill="#bfdbfe"/><circle cx="92" cy="93" r="11" fill="white"/><circle cx="92" cy="138" r="11" fill="white"/><circle cx="240" cy="181" r="11" fill="white"/><circle cx="385" cy="48" r="11" fill="#fde68a"/></g>
+  <g fill="#172033" text-anchor="middle" font-size="15"><text x="92" y="21">bonus/source</text><text x="381" y="21">HEAD → bonus/tools</text><text x="163" y="53">C · 문의처</text><text x="163" y="98">B · 행사 초안</text><text x="163" y="143">A · 반품 주소</text><text x="418" y="83">문의처</text><text x="240" y="208">공통 출발점</text></g>
 </svg></figure>
-<p><strong>왜 두 문의처 커밋 사이에 연결선이 없을까요?</strong><br>선은 ‘내용을 가져온 곳’이 아니라 ‘부모 커밋’을 나타냅니다.<br>두 브랜치의 <code>contact.txt</code> 내용은 같습니다. 하지만 <code>draft.txt</code>는 소스에만 있으므로 전체 파일 구성이 같지는 않습니다.<br>이 예시에서 두 문의처 커밋은 부모와 ID도 다릅니다.</p></div></div></section>
+<p>선은 변경을 가져온 곳이 아니라 부모 커밋을 가리킵니다.<br>
+두 문의처 커밋은 파일 내용은 같지만 부모가 달라 ID도 다릅니다.<br>
+기본 실습은 여기까지이며, 다음 항목으로 바로 넘어가도 됩니다.</p>
+<details><summary><strong>선택 ① · 해시 두 개와 연속 범위는 무엇이 다를까요?</strong></summary>
+<p>두 브랜치 모두 A 직전(<code>bonus/source~3</code>)에서 시작합니다.<br>
+<strong>먼저 예측해 보세요:</strong> A와 C 사이의 미확정 행사 초안(B)은 어느 브랜치에 들어갈까요?</p>
+<div class="code-block"><pre><span class="comment"># 지정한 해시만: 서로 의존하는 변경이라면 앞 단계의 해시부터 적으세요.</span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/pick-list bonus/source~3</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git cherry-pick "$A" "$C"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git log --reverse --format=%s bonus/source~3..HEAD</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">반품 주소 추가
+문의처 추가</span>
+<span class="comment"># 연속 범위: A^는 A의 부모이므로 A^..C에는 A도 포함됩니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/pick-range bonus/source~3</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git cherry-pick "${A}^..${C}"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git log --reverse --format=%s bonus/source~3..HEAD</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">반품 주소 추가
+행사 초안
+문의처 추가</span>
+<span class="command-row"><span><span class="cmd">git diff --name-only bonus/pick-list bonus/pick-range</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">bonus-tools/draft.txt</span>
+<span class="command-row"><span><span class="cmd">git switch bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p>이 직선 이력에서 <code>A C</code>는 두 커밋만, <code>A^..C</code>는 A·B·C 세 커밋을 가져옵니다.<br>
+<code>A..C</code>라고 쓰면 시작점 A는 빠집니다.</p></details>
+<details><summary><strong>선택 ② · 충돌이 나면 취소(--abort)하거나 해결하고 계속(--continue)하기</strong></summary>
+<p>이 실험은 선택 ①을 하지 않아도 진행할 수 있습니다.<br>
+지점에서 자체 문의처를 먼저 기록한 뒤 본사의 A와 C를 가져와 보세요.<br>
+A는 적용되지만 C에서 두 팀이 같은 파일을 다른 내용으로 만들었기 때문에 멈춥니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git switch -c bonus/pick-conflict bonus/source~3</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">echo '문의: 지점 창구' &gt; bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m "지점 문의처 등록"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git cherry-pick "$A" "$C"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">… (출력 일부)
+CONFLICT (add/add): Merge conflict in bonus-tools/contact.txt</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">AA bonus-tools/contact.txt</span>
+<span class="comment"># 첫 시도는 취소합니다. 이번 호출로 먼저 반영된 A도 함께 취소됩니다.</span>
+<span class="command-row"><span><span class="cmd">git cherry-pick --abort</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git log -1 --format=%s</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">지점 문의처 등록</span>
+<span class="comment"># 다시 같은 충돌을 만든 뒤 이번에는 양쪽 연락처를 모두 남깁니다.</span>
+<span class="command-row"><span><span class="cmd">git cherry-pick "$A" "$C"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">cat bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 현재 브랜치가 bonus/pick-conflict이고 충돌 표시 안에 두 문의처가 보일 때만 아래 합의 문구로 바꾸세요.</span>
+<span class="command-row"><span><span class="cmd">echo '문의: 지점 창구 또는 고객센터' &gt; bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 편집기가 열리면 커밋 메시지를 그대로 저장하고 닫으세요.</span>
+<span class="command-row"><span><span class="cmd">git cherry-pick --continue</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">cat bonus-tools/contact.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">문의: 지점 창구 또는 고객센터</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 출력이 없으면 해결한 문구까지 커밋된 상태입니다.</span>
+<span class="command-row"><span><span class="cmd">git switch bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div></details>
+<p>어느 경로든 <code>bonus/tools</code>로 돌아오면 운영에 반영한 것은 문의처(C)뿐입니다.<br>
+선택 실험의 커밋은 각각의 로컬 브랜치에 남습니다.</p></div></div></section>
 <section id="rm">
 <h2 class="section-title"><span class="icon">🗑️</span> STEP 4 — rm · 추적 파일 삭제 기록하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:80%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">4</div><div class="step-title">파일 삭제와 삭제 커밋 구분</div></div><div class="step-body">
 <div class="code-block"><pre><span class="comment"># 삭제 연습용 파일만 새로 만들어 커밋합니다.</span>
@@ -534,35 +613,71 @@
 </ol></figure>
 <p><strong>확인:</strong> 현재 파일은 없어도 이전 커밋의 내용은 남아 있습니다.<br>실제 파일은 남기고 추적만 중단하는 <code>git rm --cached</code>와 구분하세요.</p></div></div></section>
 <section id="patch">
-<h2 class="section-title"><span class="icon">📝</span> STEP 5 — patch · 변경을 파일로 전달하기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">5</div><div class="step-title">git diff로 패치 생성 → git apply로 적용</div></div><div class="step-body">
-<p>여기서 패치는 커밋이 아니라 바뀐 줄을 담은 파일입니다.<br>같은 PC에서 보내는 사람과 받는 사람의 작업을 차례로 재현합니다.<br>변수에 패치 경로를 저장하므로 이 항목은 같은 터미널에서 끝까지 진행하세요.</p>
-<figure><figcaption><strong>보내는 것은 파일 전체가 아니라 수정 지시입니다.</strong></figcaption><div class="flow"><span class="flow-box">보내는 사람<br>안내 한 줄 작성</span><span class="flow-arrow">→</span><span class="flow-box highlight">패치 파일<br>어디에 어떤 줄을 더할지 기록</span><span class="flow-arrow">→</span><span class="flow-box">받는 사람<br>작업 파일에 적용</span></div></figure>
-<p><code>cherry-pick</code>은 이미 있는 커밋을 골랐지만, 이 예시의 <code>git apply</code>에는 원본 커밋이 필요 없습니다.<br>받는 쪽 파일의 주변 문맥이 달라지면 적용되지 않을 수 있으므로 <code>--check</code>로 먼저 검사합니다.<br>적용에 성공해도 마지막에 직접 커밋하기 전까지 히스토리에 새 원은 생기지 않습니다.</p>
-<div class="code-block"><pre><span class="comment"># 보내는 사람: 안내 문구를 수정하고 변경분을 임시 파일에 저장합니다.</span>
+<h2 class="section-title"><span class="icon">📝</span> STEP 5 — patch · 같은 패치를 두 가지 방법으로 받기</h2><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%"></div></div><div class="step-section"><div class="step-header"><div class="step-num">5</div><div class="step-title">포장 안내를 파일에만 반영할까, 동료의 커밋으로 남길까?</div></div><div class="step-body">
+<p>동료가 “포장 문의는 주문 전에 접수하세요.”라는 문구를 커밋해 패치 파일로 보냅니다.<br>
+같은 PC에서 브랜치를 바꿔 가며 보내는 사람과 두 수신자의 역할을 맡습니다.</p>
+<figure><figcaption><strong>패치 하나, 두 가지 선택</strong></figcaption><div class="flow"><span class="flow-box">보내는 사람 · format-patch<br>커밋 하나 → packing.patch</span><span class="flow-arrow">→</span><span class="flow-box highlight">수신자 A · apply<br>작업 파일만 변경</span><span class="flow-arrow">또는</span><span class="flow-box">수신자 B · am<br>작성자와 메시지를 살려 커밋</span></div></figure>
+<h3>① 보내는 사람 — 최근 커밋 하나를 패치로 내보내기</h3>
+<p><a href="#setup">공통 준비</a>를 마친 <code>shop-data</code> 폴더에서 시작하세요.<br>
+<code>bonus/tools</code>는 수신자 B의 출발점이므로, 포장 안내는 별도 브랜치에서 작성합니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## bonus/tools</span>
+<span class="comment"># 위 한 줄만 보일 때 진행하세요. 폴더나 브랜치가 이미 있다는 오류가 나면 덮어쓰지 말고 멈추세요.</span>
+<span class="command-row"><span><span class="cmd">mkdir ../shop-data-patches</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/patch-send bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch 'bonus/patch-send'</span>
 <span class="command-row"><span><span class="cmd">echo &#x27;포장 문의는 주문 전에 접수하세요.&#x27; &gt;&gt; bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="comment"># 임시 파일을 하나 만들고, 그 경로를 patchfile이라는 이름에 저장합니다.</span>
-<span class="command-row"><span><span class="cmd">patchfile=$(mktemp)</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="comment"># 바뀐 줄(diff)을 그 임시 파일에 저장합니다. 화면에는 출력이 없습니다.</span>
-<span class="command-row"><span><span class="cmd">git diff bonus-tools/notice.txt &gt; &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="comment"># 패치에 의도한 파일과 추가 한 줄만 있는지 확인합니다.</span>
-<span class="command-row"><span><span class="cmd">git apply --stat &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out"> bonus-tools/notice.txt |    1 +</span>
-<span class="out"> 1 file changed, 1 insertion(+)</span>
-<span class="comment"># 위 확인 후에만 수정본을 원래대로 돌려 받는 쪽의 출발 상태를 재현합니다.</span>
-<span class="command-row"><span><span class="cmd">git restore bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="comment"># 받는 사람: 충돌 없이 적용 가능한지 먼저 검사합니다. 성공하면 출력이 없습니다.</span>
-<span class="command-row"><span><span class="cmd">git apply --check &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="comment"># 패치를 적용하고 실제 파일의 마지막 줄을 읽습니다.</span>
-<span class="command-row"><span><span class="cmd">git apply &quot;$patchfile&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git add bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git commit -m "포장 문의 안내 추가"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/patch-send 7a7a7a7] 포장 문의 안내 추가</span>
+<span class="comment"># -1 HEAD는 방금 만든 커밋 하나를 뜻합니다.</span>
+<span class="command-row"><span><span class="cmd">git format-patch -1 HEAD --stdout &gt; ../shop-data-patches/packing.patch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span></pre></div>
+<p><code>--stdout</code>으로 나온 패치를 <code>&gt;</code>로 파일에 저장하므로 터미널에 아무것도 출력되지 않는 것이 정상입니다.<br>
+생성한 <code>packing.patch</code>에는 수정한 줄뿐 아니라 작성자와 커밋 메시지도 들어 있습니다.</p>
+<h3>② 수신자 A — git apply로 작업 파일만 바꾸기</h3>
+<p><strong>먼저 예측해 보세요:</strong> 파일에 포장 안내가 생기면 커밋 로그에도 바로 나타날까요?</p>
+<div class="code-block"><pre><span class="comment"># 포장 안내가 아직 없는 bonus/tools에서 출발합니다.</span>
+<span class="command-row"><span><span class="cmd">git switch -c bonus/patch-apply bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Switched to a new branch 'bonus/patch-apply'</span>
+<span class="comment"># --check는 적용 가능한지만 검사합니다. 오류가 나오면 다음 줄로 넘어가지 마세요.</span>
+<span class="command-row"><span><span class="cmd">git apply --check ../shop-data-patches/packing.patch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git apply ../shop-data-patches/packing.patch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 두 명령 모두 성공하면 조용합니다. 파일과 기록은 어떻게 달라졌을까요?</span>
 <span class="command-row"><span><span class="cmd">tail -1 bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out">포장 문의는 주문 전에 접수하세요.</span>
-<span class="comment"># apply만으로는 커밋되지 않습니다. 상태 확인 후 변경을 기록합니다.</span>
 <span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
 <span class="out"> <span class="st-red">M</span> bonus-tools/notice.txt</span>
+<span class="command-row"><span><span class="cmd">git log --oneline bonus/tools..HEAD</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 출력이 없습니다. 파일은 바뀌었지만 출발점 이후 새 커밋은 아직 없습니다.</span>
+<span class="comment"># A의 작업을 자기 메시지로 직접 기록한 뒤 B로 넘어갑니다.</span>
 <span class="command-row"><span><span class="cmd">git add bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="command-row"><span><span class="cmd">git commit -m &quot;패치로 포장 안내 반영&quot;</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
-<span class="out">[bonus/tools 7a7a7a7] 패치로 포장 안내 반영</span>
-<span class="out">… (출력 일부)</span></pre></div></div></div></section>
+<span class="command-row"><span><span class="cmd">git commit -m "받은 포장 문구 반영"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">[bonus/patch-apply 8b8b8b8] 받은 포장 문구 반영</span></pre></div>
+<h3>③ 수신자 B — git am으로 작성자와 메시지까지 받기</h3>
+<p>A에 같은 패치를 두 번 적용하는 것이 아닙니다.<br>
+B는 A가 출발했던 커밋에서 같은 패치를 <code>git am</code>으로 받습니다.</p>
+<div class="code-block"><pre><span class="command-row"><span><span class="cmd">git switch bonus/tools</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="command-row"><span><span class="cmd">git status --short --branch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">## bonus/tools</span>
+<span class="comment"># 위 한 줄만 보이면 패치를 적용합니다. 별도의 add나 commit은 필요 없습니다.</span>
+<span class="command-row"><span><span class="cmd">git am ../shop-data-patches/packing.patch</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">Applying: 포장 문의 안내 추가</span>
+<span class="command-row"><span><span class="cmd">git log -1 --format="%an · %s"</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="out">홍길동 · 포장 문의 안내 추가</span>
+<span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 출력이 없습니다. 포장 문구는 이미 커밋에 들어 있습니다.</span>
+<span class="command-row"><span><span class="cmd">git diff bonus/patch-apply bonus/tools -- bonus-tools/notice.txt</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
+<span class="comment"># 여기도 출력이 없습니다. 두 사람이 받은 파일 내용은 같습니다.</span></pre></div>
+<p><strong>완료 기준:</strong> A에는 직접 정한 ‘받은 포장 문구 반영’, B에는 보낸 사람의 ‘포장 문의 안내 추가’가 남습니다.<br>
+<code>git am</code>은 패치의 작성자와 메시지를 사용하지만 원본과 같은 커밋 ID를 보장하지는 않습니다.<br>
+이 실습에서는 한 PC가 두 역할을 하므로 작성자는 두 쪽 모두 내 Git 설정의 이름으로 보입니다.</p>
+<details><summary>중간에 멈췄거나 패치가 적용되지 않는다면?</summary>
+<p><code>git status</code>로 현재 브랜치와 진행 중인 작업을 먼저 확인하세요.<br>
+브랜치나 패치 파일이 이미 있다면 처음부터 다시 만들지 말고 <code>git log -1 --oneline</code>으로 마지막 커밋을 확인하세요.<br>
+A에서 문구가 이미 추가됐고 상태가 <code> M</code>이라면 다시 apply하지 말고 A의 커밋 단계부터 이어 가세요.<br>
+B에서 am이 실패해 Git이 패치 적용 중이라고 표시할 때만 <code>git am --abort</code>로 B의 적용 전 상태로 돌아가세요.<br>
+B의 마지막 커밋이 이미 ‘포장 문의 안내 추가’이고 작업 폴더가 깨끗하다면 다시 am하지 말고 마무리로 이동하세요.</p></details>
+</div></div></section>
 <section id="finish"><h2 class="section-title">마무리 — main으로 돌아가기</h2><div class="step-section"><div class="step-body">
 <div class="code-block"><pre><span class="comment"># 파일 목록이 비어 있을 때 main으로 돌아갑니다.</span>
 <span class="command-row"><span><span class="cmd">git status --short</span></span><button type="button" class="copy-btn line-copy" onclick="copyCode(this)">명령 복사</button></span>
